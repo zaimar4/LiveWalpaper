@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>z41m Constellation Wallpaper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: default;
+    }
+
+    .settings-shell {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .settings-shell.hidden .dock-trigger,
+    .settings-shell.hidden .settings-panel {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .settings-shell.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-14px);
+    }
+
+    .dock-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(8, 13, 26, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+      opacity: 0.28;
+      transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+    }
+
+    .dock-trigger:hover,
+    .settings-shell.open .dock-trigger {
+      opacity: 1;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .dock-trigger:hover {
+      background: rgba(12, 20, 38, 0.88);
+    }
+
+    .trigger-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    .trigger-word {
+      color: #f8fafc;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trigger-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .trigger-label {
+      color: rgba(148, 163, 184, 0.9);
+      font-weight: 500;
+    }
+
+    .settings-panel {
+      width: min(376px, 92vw);
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(9, 14, 28, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-shell.open .settings-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.85);
+    }
+
+    .text-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .text-input-wrap:focus-within {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .text-input-wrap input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      user-select: text;
+    }
+
+    .char-count {
+      font-size: 11px;
+      color: rgba(148, 163, 184, 0.65);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gradient-grid,
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .template-card {
+      position: relative;
+      padding: 8px 8px 7px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      color: rgba(248, 250, 252, 0.9);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .template-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .template-card.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 4px 14px rgba(56, 189, 248, 0.2);
+      color: #ffffff;
+    }
+
+    .tpl-preview {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tpl-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tpl-line {
+      height: 2px;
+      flex: 1;
+      border-radius: 2px;
+      opacity: 0.85;
+    }
+
+    .grad-card {
+      position: relative;
+      height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 8px;
+      display: flex;
+      align-items: flex-end;
+      cursor: pointer;
+      color: rgba(248, 250, 252, 0.88);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .grad-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .grad-card.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 4px 14px rgba(56, 189, 248, 0.2);
+      color: #ffffff;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-card {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .color-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .color-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .color-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .color-hex {
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: rgba(148, 163, 184, 0.85);
+      text-transform: uppercase;
+    }
+
+    .color-card input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .color-card input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-card input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+    .color-card input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
+
+    .quick-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease;
+    }
+
+    .quick-swatch:hover {
+      transform: scale(1.22);
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-btn {
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(226, 232, 240, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .panel-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <div class="settings-shell" id="settingsShell">
+    <button class="dock-trigger" id="dockTrigger" type="button" aria-expanded="false" aria-controls="settingsPanel">
+      <span class="trigger-dot" id="triggerDot"></span>
+      <span class="trigger-word" id="triggerWord">z41m</span>
+      <span class="trigger-sep"></span>
+      <span class="trigger-label">Customize</span>
+    </button>
+
+    <div class="settings-panel" id="settingsPanel" role="dialog" aria-label="Wallpaper customization">
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Constellation Text</span>
+          <span class="char-count" id="charCount">4 / 20</span>
+        </div>
+        <div class="text-input-wrap">
+          <input id="textInput" type="text" value="z41m" maxlength="20" placeholder="Type any word..." aria-label="Particle text" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Templates</span>
+          <span style="font-weight:500;text-transform:none;letter-spacing:0;color:rgba(148,163,184,0.7);">1-click preset</span>
+        </div>
+        <div class="template-grid" id="templateGrid"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Background Gradient</span>
+        </div>
+        <div class="gradient-grid" id="gradientGrid"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Stars &amp; Lines</span>
+        </div>
+        <div class="color-row">
+          <div class="color-card">
+            <label class="color-card-top">
+              <div class="color-meta">
+                <span class="color-title">Particles</span>
+                <span class="color-hex" id="particleHexLabel">#38BDF8</span>
+              </div>
+              <input id="particleColorInput" type="color" value="#38bdf8" aria-label="Particle color" />
+            </label>
+            <div class="quick-swatches" data-target="particle"></div>
+          </div>
+
+          <div class="color-card">
+            <label class="color-card-top">
+              <div class="color-meta">
+                <span class="color-title">Lines</span>
+                <span class="color-hex" id="lineHexLabel">#38BDF8</span>
+              </div>
+              <input id="lineColorInput" type="color" value="#38bdf8" aria-label="Line color" />
+            </label>
+            <div class="quick-swatches" data-target="line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-footer">
+        <button id="resetBtn" class="panel-btn" type="button">Reset Default</button>
+        <button id="hideDockBtn" class="panel-btn" type="button" title="Press H anytime to toggle">Hide UI (H)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("wallpaper");
+    const ctx = canvas.getContext("2d");
+    const settingsShell = document.getElementById("settingsShell");
+    const dockTrigger = document.getElementById("dockTrigger");
+    const triggerDot = document.getElementById("triggerDot");
+    const triggerWord = document.getElementById("triggerWord");
+    const textInput = document.getElementById("textInput");
+    const charCount = document.getElementById("charCount");
+    const templateGrid = document.getElementById("templateGrid");
+    const gradientGrid = document.getElementById("gradientGrid");
+    const particleColorInput = document.getElementById("particleColorInput");
+    const lineColorInput = document.getElementById("lineColorInput");
+    const particleHexLabel = document.getElementById("particleHexLabel");
+    const lineHexLabel = document.getElementById("lineHexLabel");
+    const resetBtn = document.getElementById("resetBtn");
+    const hideDockBtn = document.getElementById("hideDockBtn");
+
+    const BG_GRADIENTS = {
+      midnight: {
+        name: "Midnight",
+        stops: ["#03050c", "#071022", "#0d1b38", "#040812"],
+        nebulaA: "rgba(56, 189, 248, 0.09)",
+        nebulaB: "rgba(129, 140, 248, 0.08)",
+        fallback: "#060a14"
+      },
+      aurora: {
+        name: "Aurora",
+        stops: ["#030b0c", "#061b1e", "#0c2e2b", "#040c10"],
+        nebulaA: "rgba(45, 212, 191, 0.1)",
+        nebulaB: "rgba(52, 211, 153, 0.08)",
+        fallback: "#061416"
+      },
+      violet: {
+        name: "Violet",
+        stops: ["#070412", "#130b29", "#221144", "#090516"],
+        nebulaA: "rgba(167, 139, 250, 0.1)",
+        nebulaB: "rgba(232, 121, 249, 0.07)",
+        fallback: "#0d071c"
+      },
+      dusk: {
+        name: "Solar Dusk",
+        stops: ["#0d0508", "#1d0a12", "#2d1218", "#0c0608"],
+        nebulaA: "rgba(251, 113, 133, 0.09)",
+        nebulaB: "rgba(249, 115, 22, 0.08)",
+        fallback: "#15070d"
+      },
+      obsidian: {
+        name: "Obsidian",
+        stops: ["#05070a", "#0d1219", "#182230", "#070a0f"],
+        nebulaA: "rgba(148, 163, 184, 0.09)",
+        nebulaB: "rgba(226, 232, 240, 0.05)",
+        fallback: "#0a0d12"
+      },
+      abyss: {
+        name: "Abyssal",
+        stops: ["#020810", "#051628", "#082742", "#030a14"],
+        nebulaA: "rgba(34, 211, 238, 0.1)",
+        nebulaB: "rgba(59, 130, 246, 0.08)",
+        fallback: "#04101d"
+      }
+    };
+
+    const QUICK_COLORS = ["#38bdf8", "#a78bfa", "#34d399", "#fb7185", "#f8fafc"];
+
+    const THEME_TEMPLATES = [
+      { id: "cyber", name: "Cyber Sky", bgPreset: "midnight", particle: "#38bdf8", line: "#38bdf8" },
+      { id: "aurora", name: "Aurora Mint", bgPreset: "aurora", particle: "#34d399", line: "#2dd4bf" },
+      { id: "nebula", name: "Nebula Pulse", bgPreset: "violet", particle: "#c084fc", line: "#38bdf8" },
+      { id: "ember", name: "Solar Ember", bgPreset: "dusk", particle: "#fb923c", line: "#fb7185" },
+      { id: "mono", name: "Mono Ice", bgPreset: "obsidian", particle: "#f8fafc", line: "#94a3b8" },
+      { id: "deep", name: "Deep Aqua", bgPreset: "abyss", particle: "#22d3ee", line: "#60a5fa" }
+    ];
+
+    const DEFAULTS = {
+      text: "z41m",
+      bgPreset: "midnight",
+      particle: "#38bdf8",
+      line: "#38bdf8"
+    };
+
+    const STORAGE_KEY = "z41m_wallpaper_prefs_v2";
+    let activeBgPreset = DEFAULTS.bgPreset;
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function shiftHex(hex, delta) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = (v) => Math.max(0, Math.min(255, v));
+      return `rgb(${clamp(r + delta)}, ${clamp(g + delta)}, ${clamp(b + delta)})`;
+    }
+
+    let currentText = "z41m";
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let particles = [];
+    let ripples = [];
+    let time = 0;
+
+    const mouse = {
+      x: -9999,
+      y: -9999,
+      vx: 0,
+      vy: 0,
+      active: false,
+      dragMode: false
+    };
+
+    const palette = {
+      bgStops: BG_GRADIENTS.midnight.stops,
+      nebulaTint: BG_GRADIENTS.midnight.nebulaA,
+      nebulaSecondary: BG_GRADIENTS.midnight.nebulaB,
+      particles: ["#38bdf8", "#818cf8", "#22d3ee"],
+      glow: "rgba(56, 189, 248, 0.22)",
+      glowStrong: "rgba(56, 189, 248, 0.36)",
+      line: "56, 189, 248"
+    };
+
+    function renderTemplateCards() {
+      templateGrid.innerHTML = "";
+      const pVal = particleColorInput.value.toLowerCase();
+      const lVal = lineColorInput.value.toLowerCase();
+
+      THEME_TEMPLATES.forEach((tpl) => {
+        const grad = BG_GRADIENTS[tpl.bgPreset] || BG_GRADIENTS.midnight;
+        const isActive =
+          activeBgPreset === tpl.bgPreset &&
+          pVal === tpl.particle.toLowerCase() &&
+          lVal === tpl.line.toLowerCase();
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "template-card" + (isActive ? " active" : "");
+        btn.style.background = `linear-gradient(135deg, ${grad.stops[0]}, ${grad.stops[2]})`;
+
+        const preview = document.createElement("div");
+        preview.className = "tpl-preview";
+
+        const dot = document.createElement("span");
+        dot.className = "tpl-dot";
+        dot.style.background = tpl.particle;
+        dot.style.boxShadow = `0 0 8px ${tpl.particle}`;
+
+        const line = document.createElement("span");
+        line.className = "tpl-line";
+        line.style.background = tpl.line;
+
+        const label = document.createElement("span");
+        label.textContent = tpl.name;
+
+        preview.appendChild(dot);
+        preview.appendChild(line);
+        btn.appendChild(preview);
+        btn.appendChild(label);
+
+        btn.addEventListener("click", () => {
+          activeBgPreset = tpl.bgPreset;
+          particleColorInput.value = tpl.particle;
+          lineColorInput.value = tpl.line;
+          applyColors(activeBgPreset, tpl.particle, tpl.line);
+          renderGradientCards();
+          savePrefs();
+        });
+
+        templateGrid.appendChild(btn);
+      });
+    }
+
+    function renderGradientCards() {
+      gradientGrid.innerHTML = "";
+      Object.entries(BG_GRADIENTS).forEach(([key, grad]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "grad-card" + (key === activeBgPreset ? " active" : "");
+        btn.dataset.preset = key;
+        btn.style.background = `linear-gradient(135deg, ${grad.stops[0]}, ${grad.stops[2]})`;
+        btn.textContent = grad.name;
+        btn.addEventListener("click", () => {
+          activeBgPreset = key;
+          applyColors(activeBgPreset, particleColorInput.value, lineColorInput.value);
+          renderGradientCards();
+          savePrefs();
+        });
+        gradientGrid.appendChild(btn);
+      });
+    }
+
+    function renderQuickSwatches() {
+      document.querySelectorAll(".quick-swatches").forEach((wrap) => {
+        const target = wrap.dataset.target;
+        wrap.innerHTML = "";
+        QUICK_COLORS.forEach((hex) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quick-swatch";
+          btn.style.background = hex;
+          btn.title = hex;
+          btn.addEventListener("click", () => {
+            if (target === "particle") particleColorInput.value = hex;
+            else lineColorInput.value = hex;
+            applyColors(activeBgPreset, particleColorInput.value, lineColorInput.value);
+            savePrefs();
+          });
+          wrap.appendChild(btn);
+        });
+      });
+    }
+
+    function syncLabels() {
+      const val = textInput.value.trim() || "z41m";
+      triggerWord.textContent = val;
+      charCount.textContent = `${textInput.value.length} / 20`;
+      particleHexLabel.textContent = particleColorInput.value.toUpperCase();
+      lineHexLabel.textContent = lineColorInput.value.toUpperCase();
+      triggerDot.style.background = particleColorInput.value;
+      triggerDot.style.boxShadow = `0 0 10px ${particleColorInput.value}`;
+    }
+
+    function applyColors(bgPresetKey, particleHex, lineHex) {
+      const grad = BG_GRADIENTS[bgPresetKey] || BG_GRADIENTS.midnight;
+      palette.bgStops = grad.stops;
+      palette.nebulaTint = grad.nebulaA;
+      palette.nebulaSecondary = grad.nebulaB;
+      document.documentElement.style.background = grad.fallback;
+      document.body.style.background = grad.fallback;
+
+      const pRgb = hexToRgb(particleHex);
+      palette.particles = [
+        particleHex,
+        shiftHex(particleHex, 26),
+        shiftHex(particleHex, -22)
+      ];
+      palette.glow = `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, 0.22)`;
+      palette.glowStrong = `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, 0.38)`;
+
+      const lRgb = hexToRgb(lineHex);
+      palette.line = `${lRgb.r}, ${lRgb.g}, ${lRgb.b}`;
+
+      for (const p of particles) {
+        p.color = palette.particles[Math.floor(Math.random() * palette.particles.length)];
+      }
+      renderTemplateCards();
+      syncLabels();
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          text: currentText,
+          bgPreset: activeBgPreset,
+          particle: particleColorInput.value,
+          line: lineColorInput.value
+        }));
+      } catch {
+        // Ignore storage errors on restricted file:// contexts
+      }
+    }
+
+    (function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const prefs = JSON.parse(raw);
+          if (prefs.text) {
+            currentText = prefs.text;
+            textInput.value = prefs.text;
+          }
+          if (prefs.bgPreset && BG_GRADIENTS[prefs.bgPreset]) {
+            activeBgPreset = prefs.bgPreset;
+          }
+          if (prefs.particle) particleColorInput.value = prefs.particle;
+          if (prefs.line) lineColorInput.value = prefs.line;
+        }
+      } catch {
+        // Ignore invalid storage
+      }
+      renderGradientCards();
+      renderQuickSwatches();
+      applyColors(activeBgPreset, particleColorInput.value, lineColorInput.value);
+    })();
+
+    function buildTextTargets(label = currentText) {
+      const offscreen = document.createElement("canvas");
+      const octx = offscreen.getContext("2d");
+      offscreen.width = width;
+      offscreen.height = height;
+
+      const textStr = (label || "z41m").trim() || "z41m";
+      let fontSize = Math.max(70, Math.min(width * 0.24, height * 0.44, 320));
+      octx.font = `900 ${fontSize}px "Inter", "Segoe UI", system-ui, -apple-system, sans-serif`;
+
+      // Scale down automatically so longer words still fit cleanly within 84% of screen width
+      const measured = octx.measureText(textStr).width;
+      const maxWidth = width * 0.84;
+      if (measured > maxWidth && measured > 0) {
+        fontSize = Math.max(38, Math.floor(fontSize * (maxWidth / measured)));
+      }
+
+      octx.clearRect(0, 0, width, height);
+      octx.fillStyle = "#ffffff";
+      octx.font = `900 ${fontSize}px "Inter", "Segoe UI", system-ui, -apple-system, sans-serif`;
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.fillText(textStr, width * 0.5, height * 0.5);
+
+      const imageData = octx.getImageData(0, 0, width, height).data;
+      const targets = [];
+
+      // Keep star count ~130-210 so it looks like a glowing constellation
+      let step = Math.max(7, Math.floor(fontSize / 12));
+      for (let attempt = 0; attempt < 8; attempt++) {
+        targets.length = 0;
+        for (let y = 0; y < height; y += step) {
+          for (let x = 0; x < width; x += step) {
+            const alpha = imageData[(y * width + x) * 4 + 3];
+            if (alpha > 128) {
+              targets.push({
+                x: x + (Math.random() - 0.5) * (step * 0.35),
+                y: y + (Math.random() - 0.5) * (step * 0.35)
+              });
+            }
+          }
+        }
+        if (targets.length <= 210) break;
+        step += 2;
+      }
+
+      return targets;
+    }
+
+    function morphToText(newText) {
+      currentText = newText.trim() || "z41m";
+      const targets = buildTextTargets(currentText);
+      const existingTextStars = particles.filter((p) => p.isText);
+      const ambientStars = particles.filter((p) => !p.isText);
+
+      const nextTextStars = targets.map((t, idx) => {
+        if (idx < existingTextStars.length) {
+          const p = existingTextStars[idx];
+          p.homeX = t.x;
+          p.homeY = t.y;
+          p.scatter = 0;
+          p.vx += (Math.random() - 0.5) * 3;
+          p.vy += (Math.random() - 0.5) * 3;
+          return p;
+        }
+        const source = existingTextStars[idx % Math.max(1, existingTextStars.length)];
+        const color = palette.particles[Math.floor(Math.random() * palette.particles.length)];
+        return {
+          isText: true,
+          homeX: t.x,
+          homeY: t.y,
+          x: source ? source.x : width * 0.5 + (Math.random() - 0.5) * 160,
+          y: source ? source.y : height * 0.5 + (Math.random() - 0.5) * 160,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4,
+          scatter: 0,
+          size: Math.random() * 1.8 + 1.5,
+          color,
+          alpha: Math.random() * 0.35 + 0.6,
+          phase: Math.random() * Math.PI * 2
+        };
+      });
+
+      particles = [...nextTextStars, ...ambientStars];
+    }
+
+    function createAmbientParticle() {
+      const color = palette.particles[Math.floor(Math.random() * palette.particles.length)];
+      return {
+        isText: false,
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6,
+        size: Math.random() * 1.8 + 1.0,
+        color,
+        alpha: Math.random() * 0.45 + 0.25,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function initParticles() {
+      const targets = buildTextTargets();
+      const textStars = targets.map((t) => {
+        const color = palette.particles[Math.floor(Math.random() * palette.particles.length)];
+        return {
+          isText: true,
+          homeX: t.x,
+          homeY: t.y,
+          x: t.x,
+          y: t.y,
+          vx: 0,
+          vy: 0,
+          scatter: 0,
+          size: Math.random() * 1.8 + 1.5,
+          color,
+          alpha: Math.random() * 0.35 + 0.6,
+          phase: Math.random() * Math.PI * 2
+        };
+      });
+
+      const ambientCount = Math.min(45, Math.max(20, Math.floor((width * height) / 42000)));
+      const ambientStars = Array.from({ length: ambientCount }, createAmbientParticle);
+
+      particles = [...textStars, ...ambientStars];
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initParticles();
+    }
+
+    function spawnBurst(x, y, power = 1, isMega = false) {
+      ripples.push({
+        x,
+        y,
+        radius: 6,
+        alpha: isMega ? 1 : 0.9,
+        speed: isMega ? 12 : 6,
+        lineWidth: isMega ? 3.5 : 2
+      });
+      if (isMega) {
+        ripples.push({
+          x,
+          y,
+          radius: 18,
+          alpha: 0.75,
+          speed: 8,
+          lineWidth: 2
+        });
+      }
+
+      const blastRadius = isMega ? 720 : 360;
+      for (const p of particles) {
+        const dx = p.x - x;
+        const dy = p.y - y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist < blastRadius) {
+          const strength = 1 - dist / blastRadius;
+          const force = (strength * 28 + Math.random() * 10) * power;
+          const angleOffset = (Math.random() - 0.5) * (isMega ? 0.65 : 0.9);
+          const baseAngle = Math.atan2(dy, dx) + angleOffset;
+          p.vx += Math.cos(baseAngle) * force;
+          p.vy += Math.sin(baseAngle) * force;
+          if (p.isText) {
+            p.scatter = Math.max(
+              p.scatter,
+              Math.floor((isMega ? 140 : 95) + strength * (isMega ? 95 : 70))
+            );
+          }
+        }
+      }
+    }
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("pointermove", (e) => {
+      mouse.vx = e.clientX - (mouse.active ? mouse.x : e.clientX);
+      mouse.vy = e.clientY - (mouse.active ? mouse.y : e.clientY);
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+    });
+
+    window.addEventListener("pointerleave", () => {
+      mouse.active = false;
+    });
+
+    function setPanelOpen(isOpen) {
+      settingsShell.classList.toggle("open", isOpen);
+      dockTrigger.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen) {
+        setTimeout(() => textInput.focus(), 80);
+      }
+    }
+
+    dockTrigger.addEventListener("click", () => {
+      setPanelOpen(!settingsShell.classList.contains("open"));
+    });
+
+    hideDockBtn.addEventListener("click", () => {
+      setPanelOpen(false);
+      settingsShell.classList.add("hidden");
+    });
+
+    let morphTimer = null;
+    textInput.addEventListener("input", () => {
+      syncLabels();
+      clearTimeout(morphTimer);
+      morphTimer = setTimeout(() => {
+        morphToText(textInput.value);
+        savePrefs();
+      }, 120);
+    });
+
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        clearTimeout(morphTimer);
+        morphToText(textInput.value);
+        savePrefs();
+        textInput.blur();
+        setPanelOpen(false);
+      }
+    });
+
+    function onColorChange() {
+      applyColors(activeBgPreset, particleColorInput.value, lineColorInput.value);
+      savePrefs();
+    }
+
+    particleColorInput.addEventListener("input", onColorChange);
+    lineColorInput.addEventListener("input", onColorChange);
+
+    resetBtn.addEventListener("click", () => {
+      activeBgPreset = DEFAULTS.bgPreset;
+      textInput.value = DEFAULTS.text;
+      particleColorInput.value = DEFAULTS.particle;
+      lineColorInput.value = DEFAULTS.line;
+      renderGradientCards();
+      applyColors(DEFAULTS.bgPreset, DEFAULTS.particle, DEFAULTS.line);
+      morphToText(DEFAULTS.text);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && settingsShell.classList.contains("open")) {
+        setPanelOpen(false);
+        return;
+      }
+      if (document.activeElement === textInput) return;
+      if (e.key.toLowerCase() === "h") {
+        setPanelOpen(false);
+        settingsShell.classList.toggle("hidden");
+      }
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".dock-trigger, .settings-panel")) return;
+      if (settingsShell.classList.contains("open")) {
+        // First click outside closes the customization panel cleanly without bursting
+        setPanelOpen(false);
+        return;
+      }
+      if (e.button !== 0) return;
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+      mouse.dragMode = !mouse.dragMode;
+      if (mouse.dragMode) {
+        spawnBurst(e.clientX, e.clientY, 1, false);
+      } else {
+        // Count how many particles piled up near cursor to scale pressure explosion
+        let gathered = 0;
+        for (const p of particles) {
+          if (Math.hypot(p.x - mouse.x, p.y - mouse.y) < 160) gathered++;
+        }
+        const pressurePower = Math.min(3.2, 1.5 + gathered / 45);
+        spawnBurst(e.clientX, e.clientY, pressurePower, true);
+      }
+    });
+
+    function drawBackground() {
+      // Base 4-stop diagonal midnight gradient for deep atmospheric contrast
+      const baseGrad = ctx.createLinearGradient(0, 0, width, height);
+      baseGrad.addColorStop(0, palette.bgStops[0]);
+      baseGrad.addColorStop(0.38, palette.bgStops[1]);
+      baseGrad.addColorStop(0.72, palette.bgStops[2]);
+      baseGrad.addColorStop(1, palette.bgStops[3]);
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Soft ambient nebula blooms that gently drift without distracting from text
+      const driftX = Math.sin(time * 0.25) * width * 0.06;
+      const driftY = Math.cos(time * 0.2) * height * 0.05;
+      const nebulaA = ctx.createRadialGradient(
+        width * 0.28 + driftX,
+        height * 0.34 + driftY,
+        0,
+        width * 0.28 + driftX,
+        height * 0.34 + driftY,
+        Math.max(width, height) * 0.55
+      );
+      nebulaA.addColorStop(0, palette.nebulaTint);
+      nebulaA.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = nebulaA;
+      ctx.fillRect(0, 0, width, height);
+
+      const nebulaB = ctx.createRadialGradient(
+        width * 0.74 - driftX,
+        height * 0.68 - driftY,
+        0,
+        width * 0.74 - driftX,
+        height * 0.68 - driftY,
+        Math.max(width, height) * 0.5
+      );
+      nebulaB.addColorStop(0, palette.nebulaSecondary);
+      nebulaB.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = nebulaB;
+      ctx.fillRect(0, 0, width, height);
+
+      if (mouse.active) {
+        const glowRadius = mouse.dragMode ? 260 + Math.sin(time * 5) * 20 : 220;
+        const glow = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, glowRadius);
+        glow.addColorStop(0, mouse.dragMode ? palette.glowStrong : palette.glow);
+        glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function animate() {
+      time += 0.02;
+      drawBackground();
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        if (p.isText) {
+          if (p.scatter > 0) {
+            p.scatter--;
+          } else {
+            // Gentle floaty spring back to 'z41m' constellation position
+            const targetX = p.homeX + Math.sin(time + p.phase) * 2.2;
+            const targetY = p.homeY + Math.cos(time * 0.9 + p.phase) * 2.2;
+            p.vx += (targetX - p.x) * 0.014;
+            p.vy += (targetY - p.y) * 0.014;
+          }
+        }
+
+        if (mouse.active) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const dist = Math.hypot(dx, dy) || 1;
+
+          if (mouse.dragMode) {
+            // Magnet / drag mode active: pull & carry stars with cursor
+            const pullRadius = 320;
+            if (dist < pullRadius) {
+              const strength = 1 - dist / pullRadius;
+              p.vx -= (dx / dist) * strength * 2.4;
+              p.vy -= (dy / dist) * strength * 2.4;
+              p.vx += mouse.vx * 0.14 * strength;
+              p.vy += mouse.vy * 0.14 * strength;
+              if (p.isText) p.scatter = Math.max(p.scatter, 35);
+            }
+          } else {
+            // Hover shatter / repel
+            const maxDist = 175;
+            if (dist < maxDist) {
+              const strength = 1 - dist / maxDist;
+              p.vx += (dx / dist) * strength * 2.4 + mouse.vx * 0.03 * strength;
+              p.vy += (dy / dist) * strength * 2.4 + mouse.vy * 0.03 * strength;
+              if (p.isText && strength > 0.35) {
+                p.scatter = Math.max(p.scatter, 40);
+              }
+            }
+          }
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.isText) {
+          p.vx *= p.scatter > 0 ? 0.955 : 0.9;
+          p.vy *= p.scatter > 0 ? 0.955 : 0.9;
+          if (p.x < 5) { p.x = 5; p.vx *= -0.6; }
+          if (p.x > width - 5) { p.x = width - 5; p.vx *= -0.6; }
+          if (p.y < 5) { p.y = 5; p.vy *= -0.6; }
+          if (p.y > height - 5) { p.y = height - 5; p.vy *= -0.6; }
+        } else {
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          if (Math.hypot(p.vx, p.vy) < 0.18) {
+            p.vx += (Math.random() - 0.5) * 0.05;
+            p.vy += (Math.random() - 0.5) * 0.05;
+          }
+          if (p.x < -10) p.x = width + 10;
+          if (p.x > width + 10) p.x = -10;
+          if (p.y < -10) p.y = height + 10;
+          if (p.y > height + 10) p.y = -10;
+        }
+
+        // Draw star dot
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Connect nearby stars into constellation lines
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j];
+          const maxLink = (p.isText && q.isText) ? 68 : 105;
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          if (Math.abs(dx) > maxLink || Math.abs(dy) > maxLink) continue;
+          const dist = Math.hypot(dx, dy);
+          if (dist < maxLink) {
+            ctx.globalAlpha = (1 - dist / maxLink) * ((p.isText && q.isText) ? 0.42 : 0.22);
+            ctx.strokeStyle = `rgb(${palette.line})`;
+            ctx.lineWidth = (p.isText && q.isText) ? 1.15 : 0.9;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
+          }
+        }
+
+        // Connect stars to cursor
+        if (mouse.active) {
+          const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (mDist < 150) {
+            ctx.globalAlpha = (1 - mDist / 150) * 0.45;
+            ctx.strokeStyle = `rgb(${palette.line})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Click ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.radius += r.speed || 6;
+        r.alpha *= 0.94;
+        ctx.globalAlpha = r.alpha;
+        ctx.strokeStyle = `rgb(${palette.line})`;
+        ctx.lineWidth = r.lineWidth || 2;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        if (r.alpha < 0.02) ripples.splice(i, 1);
+      }
+
+      ctx.globalAlpha = 1;
+      mouse.vx *= 0.8;
+      mouse.vy *= 0.8;
+      requestAnimationFrame(animate);
+    }
+
+    resize();
+    animate();
+  </script>
+</body>
+</html>

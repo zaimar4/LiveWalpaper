@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Black Grid Cards Interactive Wallpaper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <script>
+    const canvas = document.getElementById("wallpaper");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const TILE_SIZE = 26;
+    const GAP = 3;
+    const RADIUS = 4;
+    const LINGER_MS = 1200;
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let cols = 0;
+    let rows = 0;
+    let cellW = 0;
+    let cellH = 0;
+    let cards = [];
+
+    const mouse = {
+      x: -9999,
+      y: -9999,
+      prevX: -9999,
+      prevY: -9999,
+      active: false
+    };
+
+    function roundRectPath(x, y, w, h, r) {
+      const rr = Math.min(r, w * 0.5, h * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.lineTo(x + w - rr, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+      ctx.lineTo(x + w, y + h - rr);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+      ctx.lineTo(x + rr, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+      ctx.lineTo(x, y + rr);
+      ctx.quadraticCurveTo(x, y, x + rr, y);
+      ctx.closePath();
+    }
+
+    function initGrid() {
+      cols = Math.max(4, Math.floor((width - GAP) / (TILE_SIZE + GAP)));
+      rows = Math.max(4, Math.floor((height - GAP) / (TILE_SIZE + GAP)));
+      cellW = (width - GAP * (cols + 1)) / cols;
+      cellH = (height - GAP * (rows + 1)) / rows;
+
+      cards = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          cards.push({
+            cx: GAP + c * (cellW + GAP) + cellW * 0.5,
+            cy: GAP + r * (cellH + GAP) + cellH * 0.5,
+            col: c,
+            row: r,
+            progress: 0,      // 0 = closed (black), 1 = open (white)
+            target: 0,
+            holdUntil: 0,
+            locked: false
+          });
+        }
+      }
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initGrid();
+    }
+
+    function openCardAt(px, py, now) {
+      const c = Math.floor((px - GAP) / (cellW + GAP));
+      const r = Math.floor((py - GAP) / (cellH + GAP));
+      if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+      const card = cards[r * cols + c];
+      if (!card) return;
+      card.target = 1;
+      card.holdUntil = now + LINGER_MS;
+    }
+
+    function sweepPointer(x0, y0, x1, y1, now) {
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(1, Math.ceil(dist / (TILE_SIZE * 0.45)));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        openCardAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, now);
+      }
+    }
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("pointermove", (e) => {
+      const now = performance.now();
+      if (!mouse.active) {
+        mouse.prevX = e.clientX;
+        mouse.prevY = e.clientY;
+      } else {
+        mouse.prevX = mouse.x;
+        mouse.prevY = mouse.y;
+      }
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+      sweepPointer(mouse.prevX, mouse.prevY, mouse.x, mouse.y, now);
+    });
+
+    window.addEventListener("pointerleave", () => {
+      mouse.active = false;
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const now = performance.now();
+      const c = Math.floor((e.clientX - GAP) / (cellW + GAP));
+      const r = Math.floor((e.clientY - GAP) / (cellH + GAP));
+      if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+
+      // Smooth radial ripple wave on click
+      const maxWave = 4;
+      for (const card of cards) {
+        const d = Math.hypot(card.col - c, card.row - r);
+        if (d <= maxWave) {
+          setTimeout(() => {
+            const tNow = performance.now();
+            card.target = 1;
+            card.holdUntil = tNow + LINGER_MS * 1.25;
+          }, d * 45);
+        }
+      }
+    });
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function animate(now) {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, width, height);
+
+      const fontSize = Math.max(9, Math.min(cellW, cellH) * 0.48);
+      ctx.font = `800 ${fontSize}px "Inter", "Segoe UI", system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+
+        if (!card.locked && card.target === 1 && now > card.holdUntil) {
+          card.target = 0;
+        }
+
+        // Smooth interpolation toward target
+        const speed = card.target === 1 ? 0.18 : 0.085;
+        card.progress += (card.target - card.progress) * speed;
+        if (Math.abs(card.target - card.progress) < 0.002) {
+          card.progress = card.target;
+        }
+
+        const p = easeInOutCubic(card.progress);
+        const angle = p * Math.PI;
+        const scaleX = Math.max(0.04, Math.abs(Math.cos(angle)));
+        const scalePop = 1 + Math.sin(p * Math.PI) * 0.08;
+        const isBack = p >= 0.5;
+
+        const w = cellW * scaleX * scalePop;
+        const h = cellH * scalePop;
+        const x = card.cx - w * 0.5;
+        const y = card.cy - h * 0.5;
+
+        // Subtle proximity glow on borders near cursor
+        let proximity = 0;
+        if (mouse.active) {
+          const dist = Math.hypot(card.cx - mouse.x, card.cy - mouse.y);
+          if (dist < 170) {
+            proximity = 1 - dist / 170;
+          }
+        }
+
+        roundRectPath(x, y, w, h, RADIUS);
+
+        if (!isBack) {
+          // Front face: sleek matte black with subtle glow near cursor
+          const lift = Math.round(6 + proximity * 14);
+          ctx.fillStyle = `rgb(${lift}, ${lift}, ${lift + 2})`;
+          ctx.fill();
+
+          const borderAlpha = 0.14 + proximity * 0.34;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${borderAlpha.toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          // Back face: crisp white card with border and bold "1"
+          ctx.save();
+          ctx.shadowColor = "rgba(255, 255, 255, 0.22)";
+          ctx.shadowBlur = 14 * (p - 0.5) * 2;
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = "#d4d4d8";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Draw "1" scaled horizontally with the card flip
+          if (scaleX > 0.18) {
+            ctx.save();
+            ctx.translate(card.cx, card.cy + 0.5);
+            ctx.scale(scaleX * scalePop, scalePop);
+            ctx.fillStyle = "#09090b";
+            ctx.fillText("1", 0, 0);
+            ctx.restore();
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    resize();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
