@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Cozy Cat Garden — Live Wallpaper</title>
+<style>
+:root {
+--cream: #FFF8F0;
+--blush: #F9C9D4;
+--berry: #F4A6B8;
+--mint: #BFE6D3;
+--butter: #FFE7A3;
+--lavender: #D9C8F0;
+--cocoa: #6B4F4F;
+--cocoa-soft: rgba(107, 79, 79, 0.72);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+width: 100%;
+height: 100%;
+overflow: hidden;
+background: #FFF4E6;
+user-select: none;
+-webkit-tap-highlight-color: transparent;
+font-family: "Nunito", "Quicksand", ui-rounded, "Segoe UI", system-ui, sans-serif;
+color: var(--cocoa);
+}
+canvas#gardenCanvas {
+display: block;
+width: 100vw;
+height: 100vh;
+touch-action: none;
+}
+body[data-tool="pet"] canvas#gardenCanvas {
+cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='17' r='5.5' fill='%23F4A6B8' stroke='%236B4F4F' stroke-width='1.5'/%3E%3Ccircle cx='7.5' cy='11' r='2.3' fill='%23F9C9D4' stroke='%236B4F4F' stroke-width='1.3'/%3E%3Ccircle cx='11.8' cy='8' r='2.3' fill='%23F9C9D4' stroke='%236B4F4F' stroke-width='1.3'/%3E%3Ccircle cx='16.5' cy='8' r='2.3' fill='%23F9C9D4' stroke='%236B4F4F' stroke-width='1.3'/%3E%3Ccircle cx='20.5' cy='11' r='2.3' fill='%23F9C9D4' stroke='%236B4F4F' stroke-width='1.3'/%3E%3C/svg%3E") 14 14, pointer;
+}
+body[data-tool="feed"] canvas#gardenCanvas {
+cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cellipse cx='15' cy='14' rx='7.5' ry='4.8' fill='%23FFE7A3' stroke='%236B4F4F' stroke-width='1.5'/%3E%3Cpolygon points='7,14 2,9.5 2,18.5' fill='%23F8C8A8' stroke='%236B4F4F' stroke-width='1.4' stroke-linejoin='round'/%3E%3Ccircle cx='18.5' cy='13' r='1.1' fill='%236B4F4F'/%3E%3C/svg%3E") 14 14, pointer;
+}
+body[data-tool="clean"] canvas#gardenCanvas {
+cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cline x1='22' y1='4' x2='12' y2='15' stroke='%236B4F4F' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9 14 L15 19 L9 24 L4 19 Z' fill='%23BFE6D3' stroke='%236B4F4F' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 10 20, pointer;
+}
+body[data-tool="care"] canvas#gardenCanvas {
+cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Crect x='9' y='9' width='10' height='14' rx='4' fill='%23FFF8F0' stroke='%236B4F4F' stroke-width='1.5'/%3E%3Crect x='11' y='5' width='6' height='4' rx='2' fill='%23F4A6B8' stroke='%236B4F4F' stroke-width='1.4'/%3E%3Cpath d='M12 16 h4 M14 14 v4' stroke='%23F4A6B8' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") 14 14, pointer;
+}
+.hud-wrap {
+position: fixed;
+top: max(18px, env(safe-area-inset-top));
+left: 50%;
+transform: translateX(-50%);
+z-index: 30;
+display: flex;
+align-items: center;
+gap: 6px;
+padding: 6px 10px;
+border-radius: 999px;
+background: rgba(255, 248, 240, 0.78);
+backdrop-filter: blur(10px);
+-webkit-backdrop-filter: blur(10px);
+border: 1.5px solid rgba(244, 166, 184, 0.45);
+box-shadow: 0 8px 26px rgba(107, 79, 79, 0.14);
+max-width: 96vw;
+overflow-x: auto;
+scrollbar-width: none;
+transition: opacity 0.35s ease, transform 0.25s ease;
+}
+.hud-wrap::-webkit-scrollbar { display: none; }
+.hud-wrap.idle { opacity: 0.25; }
+.hud-wrap:hover, .hud-wrap.active-drawer { opacity: 1 !important; }
+.hud-wrap.hidden { opacity: 0 !important; pointer-events: none; transform: translateX(-50%) translateY(-16px); }
+.tool-btn {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+border: 1.5px solid transparent;
+background: rgba(255, 255, 255, 0.52);
+color: var(--cocoa);
+font: inherit;
+font-size: 12px;
+font-weight: 700;
+padding: 6px 11px;
+border-radius: 999px;
+cursor: pointer;
+white-space: nowrap;
+transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.tool-btn:hover { background: rgba(249, 201, 212, 0.42); transform: translateY(-1px); }
+.tool-btn.active {
+background: var(--berry);
+color: #FFF8F0;
+border-color: rgba(107, 79, 79, 0.22);
+box-shadow: 0 3px 10px rgba(244, 166, 184, 0.45);
+}
+.hud-sep {
+width: 1px;
+height: 18px;
+background: rgba(107, 79, 79, 0.16);
+flex-shrink: 0;
+}
+.hud-stat {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+font-size: 11.5px;
+font-weight: 700;
+color: var(--cocoa);
+padding: 0 6px;
+white-space: nowrap;
+}
+.mini-bar {
+width: 44px;
+height: 8px;
+border-radius: 999px;
+background: rgba(107, 79, 79, 0.14);
+overflow: hidden;
+}
+.mini-fill {
+height: 100%;
+width: 100%;
+border-radius: 999px;
+background: var(--mint);
+transition: width 0.3s ease, background 0.3s ease;
+}
+.drawer {
+position: fixed;
+top: max(70px, calc(env(safe-area-inset-top) + 56px));
+right: 16px;
+width: 340px;
+max-height: calc(100vh - 90px);
+overflow-y: auto;
+z-index: 29;
+padding: 15px;
+border-radius: 22px;
+background: rgba(255, 248, 240, 0.92);
+backdrop-filter: blur(16px);
+-webkit-backdrop-filter: blur(16px);
+border: 2px solid rgba(244, 166, 184, 0.5);
+box-shadow: 0 18px 46px rgba(107, 79, 79, 0.2);
+display: flex;
+flex-direction: column;
+gap: 12px;
+opacity: 0;
+transform: translateX(18px);
+pointer-events: none;
+transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer.open { opacity: 1; transform: translateX(0); pointer-events: auto; }
+.drawer-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.drawer-title { font-size: 15px; font-weight: 800; color: var(--cocoa); }
+.close-btn {
+border: none;
+background: rgba(249, 201, 212, 0.45);
+color: var(--cocoa);
+width: 28px;
+height: 28px;
+border-radius: 50%;
+font-weight: 800;
+cursor: pointer;
+}
+.cat-tabs {
+display: flex;
+gap: 6px;
+flex-wrap: wrap;
+}
+.cat-tab {
+border: 1.5px solid rgba(107, 79, 79, 0.16);
+background: #fff;
+color: var(--cocoa);
+font: inherit;
+font-size: 11.5px;
+font-weight: 700;
+padding: 5px 10px;
+border-radius: 999px;
+cursor: pointer;
+}
+.cat-tab.active {
+background: var(--blush);
+border-color: var(--berry);
+}
+.preview-card {
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 10px;
+border-radius: 16px;
+background: rgba(255, 255, 255, 0.72);
+border: 1.5px solid rgba(107, 79, 79, 0.1);
+}
+canvas#catPreview {
+width: 96px;
+height: 86px;
+border-radius: 12px;
+background: linear-gradient(180deg, #FFF4E6, #E2F0CB);
+flex-shrink: 0;
+}
+.meters {
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 5px;
+min-width: 0;
+}
+.meter-row {
+display: flex;
+align-items: center;
+gap: 6px;
+font-size: 11px;
+font-weight: 700;
+}
+.meter-track {
+flex: 1;
+height: 7px;
+border-radius: 999px;
+background: rgba(107, 79, 79, 0.12);
+overflow: hidden;
+}
+.meter-val { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+.sec-box {
+display: flex;
+flex-direction: column;
+gap: 7px;
+padding: 10px;
+border-radius: 15px;
+background: rgba(255, 255, 255, 0.62);
+border: 1px solid rgba(107, 79, 79, 0.1);
+}
+.sec-lbl {
+font-size: 10.5px;
+font-weight: 800;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+color: var(--cocoa-soft);
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+.row-flex {
+display: flex;
+align-items: center;
+gap: 6px;
+justify-content: space-between;
+}
+input[type="text"], select {
+font: inherit;
+font-size: 12px;
+font-weight: 700;
+color: var(--cocoa);
+background: #FFF8F0;
+border: 1.5px solid rgba(107, 79, 79, 0.18);
+border-radius: 10px;
+padding: 5px 9px;
+outline: none;
+width: 100%;
+}
+input[type="text"]:focus, select:focus { border-color: var(--berry); }
+.swatch-row {
+display: flex;
+align-items: center;
+gap: 5px;
+flex-wrap: wrap;
+}
+.sw-dot {
+width: 18px;
+height: 18px;
+border-radius: 50%;
+border: 1.5px solid rgba(107, 79, 79, 0.28);
+cursor: pointer;
+padding: 0;
+transition: transform 0.14s;
+}
+.sw-dot:hover { transform: scale(1.16); }
+.sw-dot.active { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--berry); }
+input[type="color"] {
+width: 24px;
+height: 22px;
+border: none;
+background: transparent;
+cursor: pointer;
+padding: 0;
+}
+.pill-grid {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 5px;
+}
+.pill-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.soft-btn {
+font: inherit;
+font-size: 11px;
+font-weight: 700;
+padding: 6px 8px;
+border-radius: 10px;
+border: 1.5px solid rgba(107, 79, 79, 0.14);
+background: #FFF8F0;
+color: var(--cocoa);
+cursor: pointer;
+white-space: nowrap;
+transition: background 0.16s, border-color 0.16s;
+}
+.soft-btn:hover { background: rgba(249, 201, 212, 0.35); }
+.soft-btn.active { background: var(--blush); border-color: var(--berry); }
+.soft-btn.primary { background: var(--berry); color: #FFF8F0; border-color: rgba(107, 79, 79, 0.18); }
+.soft-btn.mint { background: var(--mint); border-color: rgba(107, 79, 79, 0.16); }
+.toast {
+position: fixed;
+bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
+left: 50%;
+transform: translateX(-50%) translateY(16px);
+z-index: 35;
+background: rgba(255, 248, 240, 0.94);
+border: 1.5px solid var(--berry);
+box-shadow: 0 10px 26px rgba(107, 79, 79, 0.18);
+color: var(--cocoa);
+font-size: 13px;
+font-weight: 800;
+padding: 8px 16px;
+border-radius: 999px;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 640px) {
+.hud-wrap {
+top: max(10px, env(safe-area-inset-top));
+padding: 6px 10px;
+gap: 5px;
+flex-wrap: wrap;
+justify-content: center;
+border-radius: 20px;
+width: 94vw;
+}
+.tool-btn { padding: 5px 8px; font-size: 11px; }
+.drawer {
+top: auto;
+bottom: 0;
+left: 0;
+right: 0;
+width: 100%;
+max-height: 70vh;
+border-radius: 22px 22px 0 0;
+transform: translateY(20px);
+}
+.drawer.open { transform: translateY(0); }
+}
+</style>
+</head>
+<body data-tool="pet">
+<canvas id="gardenCanvas"></canvas>
+<div class="hud-wrap" id="hudWrap">
+<button type="button" class="tool-btn active" data-tool="pet">🐾 Pet</button>
+<button type="button" class="tool-btn" data-tool="feed">🐟 Feed</button>
+<button type="button" class="tool-btn" data-tool="clean">🧹 Clean</button>
+<button type="button" class="tool-btn" data-tool="care">💊 Care</button>
+<span class="hud-sep"></span>
+<span class="hud-stat" title="Garden Cleanliness">
+<span>✨</span>
+<span class="mini-bar"><span class="mini-fill" id="cleanBar"></span></span>
+</span>
+<span class="hud-stat" id="catCountLabel">🐱 2/6</span>
+<button type="button" class="tool-btn" id="openDrawerBtn">⚙ Customize</button>
+</div>
+<aside class="drawer" id="drawer" aria-label="Cat Garden Customize">
+<div class="drawer-head">
+<span class="drawer-title">Cozy Cat Garden 🐾</span>
+<button type="button" class="close-btn" id="closeDrawerBtn" aria-label="Close">✕</button>
+</div>
+<div class="cat-tabs" id="catTabs"></div>
+<div class="preview-card">
+<canvas id="catPreview" width="160" height="140"></canvas>
+<div class="meters">
+<div class="meter-row"><span>🐟</span><div class="meter-track"><div class="meter-val" id="mFull" style="background:#F8C8A8"></div></div></div>
+<div class="meter-row"><span>♥</span><div class="meter-track"><div class="meter-val" id="mLove" style="background:#F4A6B8"></div></div></div>
+<div class="meter-row"><span>💖</span><div class="meter-track"><div class="meter-val" id="mHealth" style="background:#BFE6D3"></div></div></div>
+<div class="meter-row"><span>⚡</span><div class="meter-track"><div class="meter-val" id="mEnergy" style="background:#FFE7A3"></div></div></div>
+<div class="row-flex" style="margin-top:2px;">
+<span id="catAgeStage" style="font-size:10.5px;font-weight:800;color:var(--cocoa-soft)">Adult</span>
+<button type="button" class="soft-btn primary" id="breedNowBtn" style="display:none;padding:4px 8px;font-size:10.5px;">♥ Breed Now</button>
+</div>
+</div>
+</div>
+<div class="sec-box">
+<div class="sec-lbl"><span>Name &amp; Pattern</span><span id="rehomeSlot"></span></div>
+<div class="row-flex">
+<input type="text" id="catNameInput" maxlength="12" placeholder="Kitty name" />
+<select id="catPatternSelect">
+<option value="solid">Solid</option>
+<option value="tabby">Tabby</option>
+<option value="calico">Calico</option>
+<option value="tuxedo">Tuxedo</option>
+<option value="siamese">Siamese</option>
+<option value="spotted">Spotted</option>
+</select>
+</div>
+<div class="sec-lbl"><span>Coat Color</span></div>
+<div class="swatch-row" id="coatSwatches"></div>
+<div class="sec-lbl"><span>Marking Color</span></div>
+<div class="swatch-row" id="markSwatches"></div>
+<div class="sec-lbl"><span>Eye Color</span></div>
+<div class="swatch-row" id="eyeSwatches"></div>
+<div class="sec-lbl"><span>Accessory</span></div>
+<div class="row-flex">
+<select id="catAccSelect">
+<option value="none">None</option>
+<option value="bow">Ribbon Bow</option>
+<option value="bell">Collar &amp; Bell</option>
+<option value="flower">Flower Crown</option>
+<option value="scarf">Knitted Scarf</option>
+<option value="berry">Strawberry Hat</option>
+</select>
+<input type="color" id="catAccColor" value="#F4A6B8" title="Accessory Color" />
+</div>
+</div>
+<div class="sec-box">
+<div class="sec-lbl"><span>Garden &amp; Care</span><button type="button" class="soft-btn mint" id="refillBowlBtn" style="padding:3px 8px;font-size:10.5px;">🍲 Refill Bowl</button></div>
+<div class="pill-grid">
+<button type="button" class="soft-btn" data-theme="spring">🌸 Blossom</button>
+<button type="button" class="soft-btn" data-theme="sunset">🍑 Sunset</button>
+<button type="button" class="soft-btn" data-theme="lavender">🪻 Lavender</button>
+<button type="button" class="soft-btn" data-theme="starlight">🌙 Starlight</button>
+</div>
+<div class="row-flex">
+<button type="button" class="soft-btn" id="autoThemeBtn" style="flex:1;">🕒 Auto Time: Off</button>
+<button type="button" class="soft-btn" id="namesBtn" style="flex:1;">🏷 Names: On</button>
+</div>
+<div class="row-flex">
+<button type="button" class="soft-btn" id="soundBtn" style="flex:1;">🔊 Sound: Off</button>
+<button type="button" class="soft-btn" id="fpsBtn" style="flex:1;">⚡ 30 FPS</button>
+</div>
+<div class="sec-lbl"><span>Max Family Size</span></div>
+<div class="pill-grid cols-3" id="maxCatsGroup">
+<button type="button" class="soft-btn" data-max="4">4 Cats</button>
+<button type="button" class="soft-btn" data-max="6">6 Cats</button>
+<button type="button" class="soft-btn" data-max="8">8 Cats</button>
+</div>
+<div id="resetConfirmWrap" class="row-flex" style="margin-top:4px;">
+<button type="button" class="soft-btn" id="resetGardenBtn" style="width:100%;">↺ Reset Garden</button>
+</div>
+</div>
+</aside>
+<div class="toast" id="toastEl"></div>
+<script>
+(() => {
+const STORAGE_KEY = "z41m_cat_garden_v2";
+const VERSION = 2;
+const MAX_PARTICLES = 120;
+const KITTEN_NAMES = [
+"Dango", "Pudding", "Kinako", "Momo", "Tofu", "Latte", "Sakura",
+"Kuki", "Cinnamon", "Onigiri", "Peachy", "Marshmallow", "Biscuit", "Yuzu", "Hazel"
+];
+const COAT_SWATCHES = ["#F8C8A8", "#FFF1D6", "#D9B99B", "#CDB8E6", "#6E6A73", "#F2A65A", "#F6C1CF", "#FFFFFF"];
+const EYE_SWATCHES = ["#E8A33D", "#4FB286", "#7EC8E3", "#B565A7"];
+const THEMES = {
+spring: {
+name: "Spring Blossom",
+sky: ["#FFF4E6", "#FDE2E4", "#E2F0CB"],
+hills: ["#D9EBD1", "#CDE3C3"],
+meadow: ["#C8E6B0", "#B5D99C"],
+treeLeaf: "#F9C9D4",
+treeLeaf2: "#F4A6B8",
+houseWall: "#FFF8F0",
+houseRoof: "#F4A6B8",
+celestial: "sun",
+night: false,
+ambient: "petal"
+},
+sunset: {
+name: "Peach Sunset",
+sky: ["#FFD6A5", "#FFADAD", "#FFC6FF"],
+hills: ["#E0C3AE", "#D7B49E"],
+meadow: ["#E9D8A6", "#DFCA8F"],
+treeLeaf: "#F8C8A8",
+treeLeaf2: "#F4A6B8",
+houseWall: "#FFF4E6",
+houseRoof: "#E5989B",
+celestial: "sun",
+night: false,
+ambient: "firefly"
+},
+lavender: {
+name: "Lavender Meadow",
+sky: ["#E8E0F7", "#D9C8F0", "#F3E8FF"],
+hills: ["#D4CBE8", "#C4D6CE"],
+meadow: ["#CFE3C3", "#BED5B4"],
+treeLeaf: "#E4D4F7",
+treeLeaf2: "#C7B2EA",
+houseWall: "#FDF7FF",
+houseRoof: "#C7B2EA",
+celestial: "sun",
+night: false,
+ambient: "petal"
+},
+starlight: {
+name: "Cozy Starlight",
+sky: ["#2E2A57", "#4B4486", "#7B6FB0"],
+hills: ["#3E456B", "#3A4E59"],
+meadow: ["#4E6B5C", "#3E584B"],
+treeLeaf: "#9B8AC4",
+treeLeaf2: "#7E6BA8",
+houseWall: "#EADFD3",
+houseRoof: "#9D7FA8",
+celestial: "moon",
+night: true,
+ambient: "firefly"
+}
+};
+function hexToRgb(hex) {
+const clean = String(hex || "").replace("#", "");
+const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "0").slice(0, 6);
+const num = parseInt(full, 16);
+return Number.isNaN(num) ? { r: 248, g: 200, b: 168 } : { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+function rgbToHex(r, g, b) {
+const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+return `#${c(r)}${c(g)}${c(b)}`;
+}
+function shadeHex(hex, amount) {
+const { r, g, b } = hexToRgb(hex);
+const f = 1 + amount;
+return rgbToHex(r * f, g * f, b * f);
+}
+function desaturateHex(hex, amt) {
+const { r, g, b } = hexToRgb(hex);
+const lum = r * 0.299 + g * 0.587 + b * 0.114;
+return rgbToHex(r + (lum - r) * amt, g + (lum - g) * amt, b + (lum - b) * amt);
+}
+function lerpColor(hexA, hexB, t, lightJitter = 0) {
+const a = hexToRgb(hexA);
+const b = hexToRgb(hexB);
+const j = 1 + lightJitter;
+return rgbToHex((a.r + (b.r - a.r) * t) * j, (a.g + (b.g - a.g) * t) * j, (a.b + (b.b - a.b) * t) * j);
+}
+function rgba(hex, a) {
+const { r, g, b } = hexToRgb(hex);
+return `rgba(${r},${g},${b},${a})`;
+}
+let audioCtx = null;
+function ensureAudio() {
+if (!state.sound) return null;
+if (!audioCtx) {
+const AC = window.AudioContext || window.webkitAudioContext;
+if (AC) audioCtx = new AC();
+}
+if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+return audioCtx;
+}
+function playSound(type) {
+const ac = ensureAudio();
+if (!ac) return;
+const now = ac.currentTime;
+const master = ac.createGain();
+master.gain.value = 0.14;
+master.connect(ac.destination);
+if (type === "meow") {
+const osc = ac.createOscillator();
+const g = ac.createGain();
+osc.type = "sine";
+osc.frequency.setValueAtTime(590, now);
+osc.frequency.exponentialRampToValueAtTime(890, now + 0.1);
+osc.frequency.exponentialRampToValueAtTime(680, now + 0.24);
+g.gain.setValueAtTime(0.01, now);
+g.gain.linearRampToValueAtTime(0.35, now + 0.05);
+g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+osc.connect(g); g.connect(master);
+osc.start(now); osc.stop(now + 0.26);
+} else if (type === "purr") {
+const len = Math.floor(ac.sampleRate * 0.45);
+const buf = ac.createBuffer(1, len, ac.sampleRate);
+const data = buf.getChannelData(0);
+let last = 0;
+for (let i = 0; i < len; i++) {
+last = (last + 0.04 * (Math.random() * 2 - 1)) * 0.96;
+const mod = 0.5 + 0.5 * Math.sin((i / ac.sampleRate) * Math.PI * 2 * 25);
+data[i] = last * mod * 3.5;
+}
+const src = ac.createBufferSource();
+src.buffer = buf;
+const lp = ac.createBiquadFilter();
+lp.type = "lowpass"; lp.frequency.value = 180;
+const g = ac.createGain();
+g.gain.setValueAtTime(0.01, now);
+g.gain.linearRampToValueAtTime(0.55, now + 0.08);
+g.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+src.connect(lp); lp.connect(g); g.connect(master);
+src.start(now);
+} else if (type === "chime" || type === "birth") {
+const notes = type === "birth" ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 880];
+notes.forEach((f, i) => {
+const osc = ac.createOscillator();
+const g = ac.createGain();
+osc.type = "triangle";
+osc.frequency.value = f;
+const t0 = now + i * 0.075;
+g.gain.setValueAtTime(0.001, t0);
+g.gain.linearRampToValueAtTime(0.28, t0 + 0.02);
+g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+osc.connect(g); g.connect(master);
+osc.start(t0); osc.stop(t0 + 0.36);
+});
+} else if (type === "crunch") {
+const osc = ac.createOscillator();
+const g = ac.createGain();
+osc.type = "triangle";
+osc.frequency.setValueAtTime(280, now);
+osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+g.gain.setValueAtTime(0.18, now);
+g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+osc.connect(g); g.connect(master);
+osc.start(now); osc.stop(now + 0.08);
+}
+}
+let nextCatId = 1;
+function makeCat(opts = {}) {
+const id = opts.id || `cat_${nextCatId++}`;
+return {
+id,
+original: Boolean(opts.original),
+name: String(opts.name || "Mochi").slice(0, 12),
+coatColor: opts.coatColor || "#FFF1D6",
+markColor: opts.markColor || "#F8C8A8",
+eyeColor: opts.eyeColor || "#E8A33D",
+pattern: opts.pattern || "tabby",
+accessory: opts.accessory || "none",
+accessoryColor: opts.accessoryColor || "#F4A6B8",
+growth: opts.growth !== undefined ? opts.growth : 1.0,
+fullness: opts.fullness !== undefined ? opts.fullness : 80,
+happiness: opts.happiness !== undefined ? opts.happiness : 82,
+love: opts.love !== undefined ? opts.love : 45,
+health: opts.health !== undefined ? opts.health : 98,
+energy: opts.energy !== undefined ? opts.energy : 85,
+sick: Boolean(opts.sick),
+nx: opts.nx !== undefined ? opts.nx : 0.35 + Math.random() * 0.3,
+ny: opts.ny !== undefined ? opts.ny : 0.70 + Math.random() * 0.14,
+tx: 0.4,
+ty: 0.76,
+facing: opts.facing || (Math.random() > 0.5 ? 1 : -1),
+pose: "sit",
+aiState: "idle",
+aiTimer: 2 + Math.random() * 4,
+expr: "normal",
+exprTimer: 0,
+blinkTimer: 2 + Math.random() * 3,
+blinkPhase: 0,
+twitchTimer: 3 + Math.random() * 5,
+twitchSide: 1,
+sneezeTimer: 5 + Math.random() * 4,
+purrTimer: 0,
+petCooldown: 0,
+careCooldown: 0,
+targetTreatId: null,
+partnerId: null,
+walkCycle: Math.random() * Math.PI * 2,
+bubble: "",
+bubbleTimer: 0
+};
+}
+function createDefaultState() {
+nextCatId = 1;
+return {
+version: VERSION,
+theme: "spring",
+autoTheme: false,
+maxCats: 6,
+sound: false,
+showNames: true,
+fpsCap: 30,
+bowlMeals: 4,
+selectedCatId: "cat_1",
+lastActiveAt: Date.now(),
+lastBreedAt: 0,
+lowCleanSec: 0,
+lastSickAt: 0,
+cats: [
+makeCat({
+id: "cat_1", original: true, name: "Mochi",
+coatColor: "#FFF1D6", markColor: "#F6C1CF", eyeColor: "#4FB286",
+pattern: "calico", accessory: "bow", accessoryColor: "#F4A6B8",
+nx: 0.36, ny: 0.74, facing: 1
+}),
+makeCat({
+id: "cat_2", original: true, name: "Boba",
+coatColor: "#F8C8A8", markColor: "#D9B99B", eyeColor: "#E8A33D",
+pattern: "tabby", accessory: "bell", accessoryColor: "#BFE6D3",
+nx: 0.52, ny: 0.77, facing: -1
+})
+],
+treats: [],
+messes: []
+};
+}
+function loadState() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) return createDefaultState();
+const p = JSON.parse(raw);
+if (!p || !Array.isArray(p.cats) || p.cats.length < 2) return createDefaultState();
+const base = createDefaultState();
+const cats = p.cats.slice(0, 8).map((c, idx) => makeCat({ ...c, original: idx < 2 || Boolean(c.original) }));
+nextCatId = cats.length + 1;
+const out = {
+...base,
+theme: THEMES[p.theme] ? p.theme : "spring",
+autoTheme: Boolean(p.autoTheme),
+maxCats: [4, 6, 8].includes(Number(p.maxCats)) ? Number(p.maxCats) : 6,
+sound: Boolean(p.sound),
+showNames: p.showNames !== false,
+fpsCap: [30, 60].includes(Number(p.fpsCap)) ? Number(p.fpsCap) : 30,
+bowlMeals: Math.max(0, Math.min(4, Number(p.bowlMeals ?? 4))),
+selectedCatId: cats.some((c) => c.id === p.selectedCatId) ? p.selectedCatId : cats[0].id,
+lastActiveAt: Number(p.lastActiveAt) || Date.now(),
+lastBreedAt: Number(p.lastBreedAt) || 0,
+lowCleanSec: Number(p.lowCleanSec) || 0,
+lastSickAt: Number(p.lastSickAt) || 0,
+cats,
+treats: Array.isArray(p.treats) ? p.treats.slice(0, 6) : [],
+messes: Array.isArray(p.messes) ? p.messes.slice(0, 5) : []
+};
+const elapsedMin = Math.min(10, Math.max(0, (Date.now() - out.lastActiveAt) / 60000));
+if (elapsedMin > 0.5) {
+out.cats.forEach((c) => {
+c.fullness = Math.max(15, c.fullness - elapsedMin * 2.5);
+c.energy = Math.min(100, c.energy + elapsedMin * 3.0);
+if (c.growth < 1) c.growth = Math.min(1, c.growth + elapsedMin * (0.42 / 12));
+});
+const offlineMess = Math.min(2, Math.floor(elapsedMin / 4));
+for (let i = 0; i < offlineMess && out.messes.length < 5; i++) {
+out.messes.push(makeMessObj());
+}
+}
+return out;
+} catch {
+return createDefaultState();
+}
+}
+let state = loadState();
+function saveState() {
+try {
+state.lastActiveAt = Date.now();
+localStorage.setItem(STORAGE_KEY, JSON.stringify({
+version: VERSION,
+theme: state.theme,
+autoTheme: state.autoTheme,
+maxCats: state.maxCats,
+sound: state.sound,
+showNames: state.showNames,
+fpsCap: state.fpsCap,
+bowlMeals: state.bowlMeals,
+selectedCatId: state.selectedCatId,
+lastActiveAt: state.lastActiveAt,
+lastBreedAt: state.lastBreedAt,
+lowCleanSec: state.lowCleanSec,
+lastSickAt: state.lastSickAt,
+cats: state.cats.map((c) => ({
+id: c.id, original: c.original, name: c.name,
+coatColor: c.coatColor, markColor: c.markColor, eyeColor: c.eyeColor,
+pattern: c.pattern, accessory: c.accessory, accessoryColor: c.accessoryColor,
+growth: c.growth, fullness: c.fullness, happiness: c.happiness,
+love: c.love, health: c.health, energy: c.energy, sick: c.sick,
+nx: c.nx, ny: c.ny, facing: c.facing
+})),
+treats: state.treats,
+messes: state.messes
+}));
+} catch {}
+}
+function effectiveThemeKey() {
+if (!state.autoTheme) return state.theme;
+const hr = new Date().getHours();
+if (hr >= 6 && hr < 16) return "spring";
+if (hr >= 16 && hr < 19) return "sunset";
+return "starlight";
+}
+function makeMessObj() {
+const types = ["leaf", "paws", "hairball", "crumbs", "litter"];
+const type = types[Math.floor(Math.random() * types.length)];
+const houseArea = type === "litter" || type === "crumbs";
+return {
+id: `mess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+type,
+nx: houseArea ? 0.56 + Math.random() * 0.24 : 0.14 + Math.random() * 0.72,
+ny: 0.65 + Math.random() * 0.21,
+scale: 1,
+clearing: false
+};
+}
+const canvas = document.getElementById("gardenCanvas");
+const ctx = canvas.getContext("2d");
+const previewCanvas = document.getElementById("catPreview");
+const pCtx = previewCanvas.getContext("2d");
+const bgOff = document.createElement("canvas");
+const bgCtx = bgOff.getContext("2d");
+let width = 1280;
+let height = 720;
+let dpr = 1;
+let time = 0;
+let staticDirty = true;
+let activeTool = "pet";
+let lastInputAt = performance.now();
+let messSpawnTimer = 50;
+let breedingLock = false;
+let reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const house = { nx: 0.68, ny: 0.69 };
+const bowl = { nx: 0.57, ny: 0.74 };
+const yarn = { nx: 0.28, ny: 0.78, vx: 0, vy: 0, rot: 0 };
+const clouds = Array.from({ length: 4 }, (_, i) => ({
+x: 0.15 + i * 0.24, y: 0.10 + (i % 2) * 0.08, s: 0.75 + (i % 3) * 0.22, speed: 0.004 + i * 0.0012
+}));
+const butterflies = Array.from({ length: 2 }, (_, i) => ({
+nx: 0.25 + i * 0.4, ny: 0.52 + i * 0.1, phase: i * 2.5, col: i === 0 ? "#FFE7A3" : "#F9C9D4"
+}));
+const particles = [];
+let ambientPool = [];
+function getDepthScale(ny) {
+const t = Math.max(0, Math.min(1, (ny - 0.62) / 0.28));
+return 0.82 + t * 0.23;
+}
+function spawnParticle(type, x, y, opts = {}) {
+if (particles.length >= MAX_PARTICLES) particles.shift();
+particles.push({
+type, x, y,
+vx: opts.vx ?? (Math.random() - 0.5) * 28,
+vy: opts.vy ?? (-24 - Math.random() * 20),
+life: 0,
+maxLife: opts.maxLife ?? 1.8,
+size: opts.size ?? 1,
+phase: Math.random() * Math.PI * 2,
+col: opts.col || "#F4A6B8",
+text: opts.text || ""
+});
+}
+function resize() {
+dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+width = window.innerWidth;
+height = window.innerHeight;
+canvas.width = Math.floor(width * dpr);
+canvas.height = Math.floor(height * dpr);
+canvas.style.width = `${width}px`;
+canvas.style.height = `${height}px`;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+bgOff.width = canvas.width;
+bgOff.height = canvas.height;
+bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+if (width < 680) {
+house.nx = 0.54; house.ny = 0.66;
+bowl.nx = 0.36; bowl.ny = 0.71;
+} else {
+house.nx = 0.68; house.ny = 0.69;
+bowl.nx = 0.57; bowl.ny = 0.74;
+}
+const ambCount = reducedMotion ? 8 : (width < 680 ? 14 : 24);
+ambientPool = Array.from({ length: ambCount }, () => ({
+x: Math.random() * width,
+y: Math.random() * height,
+s: 0.7 + Math.random() * 0.7,
+phase: Math.random() * Math.PI * 2,
+vx: 8 + Math.random() * 14,
+vy: 14 + Math.random() * 16
+}));
+staticDirty = true;
+}
+function drawCloud(g, cx, cy, scale) {
+g.save();
+g.translate(cx, cy);
+g.scale(scale, scale);
+g.fillStyle = "rgba(255, 250, 245, 0.78)";
+g.beginPath();
+g.arc(-26, 6, 18, 0, Math.PI * 2);
+g.arc(0, -4, 24, 0, Math.PI * 2);
+g.arc(28, 6, 17, 0, Math.PI * 2);
+g.arc(0, 12, 20, 0, Math.PI * 2);
+g.fill();
+g.restore();
+}
+function renderStaticGarden() {
+staticDirty = false;
+const t = THEMES[effectiveThemeKey()];
+const horizon = height * 0.56;
+const skyG = bgCtx.createLinearGradient(0, 0, 0, horizon + 40);
+skyG.addColorStop(0, t.sky[0]);
+skyG.addColorStop(0.55, t.sky[1]);
+skyG.addColorStop(1, t.sky[2]);
+bgCtx.fillStyle = skyG;
+bgCtx.fillRect(0, 0, width, horizon + 40);
+const celX = width * 0.22;
+const celY = height * 0.2;
+const celR = Math.min(width, height) * 0.055;
+const celGlow = bgCtx.createRadialGradient(celX, celY, celR * 0.3, celX, celY, celR * 3.2);
+celGlow.addColorStop(0, t.night ? "rgba(255, 248, 220, 0.55)" : "rgba(255, 246, 210, 0.72)");
+celGlow.addColorStop(1, "rgba(255, 248, 240, 0)");
+bgCtx.fillStyle = celGlow;
+bgCtx.beginPath();
+bgCtx.arc(celX, celY, celR * 3.2, 0, Math.PI * 2);
+bgCtx.fill();
+if (t.night) {
+bgCtx.fillStyle = "#FFF4D2";
+bgCtx.beginPath();
+bgCtx.arc(celX, celY, celR, 0.45, Math.PI * 1.65);
+bgCtx.quadraticCurveTo(celX - celR * 0.1, celY - celR * 0.1, celX + Math.cos(0.45) * celR, celY + Math.sin(0.45) * celR);
+bgCtx.closePath();
+bgCtx.fill();
+} else {
+bgCtx.fillStyle = "#FFF8DF";
+bgCtx.beginPath();
+bgCtx.arc(celX, celY, celR, 0, Math.PI * 2);
+bgCtx.fill();
+}
+bgCtx.fillStyle = t.hills[0];
+bgCtx.beginPath();
+bgCtx.moveTo(0, horizon + 10);
+bgCtx.quadraticCurveTo(width * 0.22, horizon - 54, width * 0.48, horizon - 12);
+bgCtx.quadraticCurveTo(width * 0.74, horizon - 62, width, horizon - 8);
+bgCtx.lineTo(width, horizon + 40);
+bgCtx.lineTo(0, horizon + 40);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.fillStyle = t.hills[1];
+bgCtx.beginPath();
+bgCtx.moveTo(0, horizon + 18);
+bgCtx.quadraticCurveTo(width * 0.36, horizon - 24, width * 0.65, horizon - 4);
+bgCtx.quadraticCurveTo(width * 0.85, horizon - 32, width, horizon + 6);
+bgCtx.lineTo(width, horizon + 40);
+bgCtx.lineTo(0, horizon + 40);
+bgCtx.closePath();
+bgCtx.fill();
+const mG = bgCtx.createLinearGradient(0, horizon - 6, 0, height);
+mG.addColorStop(0, t.meadow[0]);
+mG.addColorStop(1, t.meadow[1]);
+bgCtx.fillStyle = mG;
+bgCtx.fillRect(0, horizon - 6, width, height - horizon + 6);
+for (let i = 0; i < 6; i++) {
+const sx = width * (0.12 + i * 0.15);
+const sy = height * (0.68 + (i % 2) * 0.1);
+const rad = bgCtx.createRadialGradient(sx, sy, 8, sx, sy, 90);
+rad.addColorStop(0, t.night ? "rgba(255,231,163,0.06)" : "rgba(255,248,240,0.22)");
+rad.addColorStop(1, "rgba(255,248,240,0)");
+bgCtx.fillStyle = rad;
+bgCtx.beginPath();
+bgCtx.ellipse(sx, sy, 95, 36, 0, 0, Math.PI * 2);
+bgCtx.fill();
+}
+const fenceY = horizon - 2;
+const postGap = Math.max(26, width / 38);
+bgCtx.fillStyle = shadeHex(t.houseWall, -0.04);
+bgCtx.strokeStyle = shadeHex(t.houseWall, -0.22);
+bgCtx.lineWidth = 1.4;
+bgCtx.fillRect(0, fenceY - 14, width, 5);
+bgCtx.fillRect(0, fenceY - 4, width, 5);
+for (let x = 8; x < width; x += postGap) {
+bgCtx.beginPath();
+bgCtx.moveTo(x - 6, fenceY + 6);
+bgCtx.lineTo(x - 6, fenceY - 22);
+bgCtx.lineTo(x, fenceY - 28);
+bgCtx.lineTo(x + 6, fenceY - 22);
+bgCtx.lineTo(x + 6, fenceY + 6);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.stroke();
+if (Math.floor(x / postGap) % 3 === 0) {
+bgCtx.fillStyle = t.night ? "#FFE7A3" : "#F4A6B8";
+bgCtx.beginPath();
+bgCtx.arc(x, fenceY - 14, 3.2, 0, Math.PI * 2);
+bgCtx.fill();
+if (t.night) {
+const fg = bgCtx.createRadialGradient(x, fenceY - 14, 1, x, fenceY - 14, 12);
+fg.addColorStop(0, "rgba(255, 231, 163, 0.55)");
+fg.addColorStop(1, "rgba(255, 231, 163, 0)");
+bgCtx.fillStyle = fg;
+bgCtx.beginPath();
+bgCtx.arc(x, fenceY - 14, 12, 0, Math.PI * 2);
+bgCtx.fill();
+}
+bgCtx.fillStyle = shadeHex(t.houseWall, -0.04);
+}
+}
+const treeScale = width < 680 ? 0.62 : 1.0;
+bgCtx.save();
+bgCtx.translate(width * 0.04, horizon + 26);
+bgCtx.scale(treeScale, treeScale);
+bgCtx.fillStyle = "#B8937E";
+bgCtx.strokeStyle = shadeHex("#B8937E", -0.25);
+bgCtx.lineWidth = 2;
+bgCtx.beginPath();
+bgCtx.moveTo(-22, 24);
+bgCtx.quadraticCurveTo(-8, -40, -14, -125);
+bgCtx.lineTo(18, -125);
+bgCtx.quadraticCurveTo(10, -40, 26, 24);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.stroke();
+const puffs = [[-18, -145, 58], [46, -162, 64], [98, -130, 50], [24, -195, 54], [-42, -110, 44]];
+puffs.forEach(([px, py, pr], idx) => {
+bgCtx.fillStyle = idx % 2 === 0 ? t.treeLeaf : t.treeLeaf2;
+bgCtx.strokeStyle = shadeHex(t.treeLeaf2, -0.24);
+bgCtx.beginPath();
+bgCtx.arc(px, py, pr, 0, Math.PI * 2);
+bgCtx.fill();
+bgCtx.stroke();
+});
+bgCtx.restore();
+bgCtx.save();
+bgCtx.translate(width * 0.94, horizon + 12);
+bgCtx.scale(treeScale, treeScale);
+[[-22, 0, 34], [14, -8, 40], [42, 4, 28]].forEach(([bx, by, br]) => {
+bgCtx.fillStyle = shadeHex(t.meadow[0], -0.1);
+bgCtx.strokeStyle = shadeHex(t.meadow[0], -0.32);
+bgCtx.lineWidth = 2;
+bgCtx.beginPath();
+bgCtx.arc(bx, by, br, 0, Math.PI * 2);
+bgCtx.fill();
+bgCtx.stroke();
+});
+bgCtx.restore();
+for (let s = 0; s < 5; s++) {
+const sx = width * (house.nx - 0.14 + s * 0.036);
+const sy = height * (0.86 - s * 0.032);
+bgCtx.fillStyle = "#EAE0D5";
+bgCtx.strokeStyle = shadeHex("#EAE0D5", -0.25);
+bgCtx.lineWidth = 1.6;
+bgCtx.beginPath();
+bgCtx.ellipse(sx, sy, 18 - s * 1.3, 8 - s * 0.5, -0.15, 0, Math.PI * 2);
+bgCtx.fill();
+bgCtx.stroke();
+}
+const bkx = width * 0.20;
+const bky = height * 0.71;
+bgCtx.save();
+bgCtx.translate(bkx, bky);
+bgCtx.fillStyle = "#FFF8F0";
+bgCtx.strokeStyle = shadeHex("#F4A6B8", -0.24);
+bgCtx.lineWidth = 1.8;
+bgCtx.beginPath();
+bgCtx.moveTo(-48, -14); bgCtx.lineTo(44, -14); bgCtx.lineTo(62, 18); bgCtx.lineTo(-58, 18);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.fillStyle = "rgba(249, 201, 212, 0.55)";
+bgCtx.fillRect(-38, -8, 76, 8);
+bgCtx.fillRect(-46, 5, 92, 8);
+bgCtx.stroke();
+bgCtx.fillStyle = "#BFE6D3";
+bgCtx.strokeStyle = shadeHex("#BFE6D3", -0.25);
+bgCtx.beginPath();
+bgCtx.arc(14, 0, 8, 0, Math.PI);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.stroke();
+bgCtx.restore();
+for (let f = 0; f < 6; f++) {
+const fx = width * (0.12 + f * 0.035);
+const fy = height * (0.61 + (f % 2) * 0.025);
+bgCtx.fillStyle = f % 2 === 0 ? "#F4A6B8" : "#FFE7A3";
+bgCtx.beginPath();
+bgCtx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+bgCtx.fill();
+bgCtx.fillStyle = "#FFF8F0";
+bgCtx.beginPath();
+bgCtx.arc(fx, fy, 1.8, 0, Math.PI * 2);
+bgCtx.fill();
+}
+[[0.85, 0.67, 1], [0.87, 0.68, 0.72]].forEach(([mx, my, ms]) => {
+const x = width * mx; const y = height * my;
+bgCtx.save();
+bgCtx.translate(x, y);
+bgCtx.scale(ms, ms);
+bgCtx.fillStyle = "#FFF8F0";
+bgCtx.fillRect(-3, 0, 6, 9);
+bgCtx.fillStyle = "#F4A6B8";
+bgCtx.strokeStyle = shadeHex("#F4A6B8", -0.25);
+bgCtx.lineWidth = 1.5;
+bgCtx.beginPath();
+bgCtx.arc(0, 1, 9, Math.PI, 0);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.stroke();
+bgCtx.fillStyle = "#FFF8F0";
+bgCtx.beginPath();
+bgCtx.arc(-3, -3, 1.6, 0, Math.PI * 2);
+bgCtx.arc(3, -4, 1.3, 0, Math.PI * 2);
+bgCtx.fill();
+bgCtx.restore();
+});
+const ybx = width * 0.25;
+const yby = height * 0.67;
+bgCtx.fillStyle = "#D9B99B";
+bgCtx.strokeStyle = shadeHex("#D9B99B", -0.25);
+bgCtx.lineWidth = 1.8;
+bgCtx.beginPath();
+bgCtx.ellipse(ybx, yby, 15, 10, 0, 0, Math.PI);
+bgCtx.closePath();
+bgCtx.fill();
+bgCtx.stroke();
+}
+function drawCatHouse(cx, cy, sc, t) {
+const catsInside = state.cats.filter((c) => c.aiState === "nap" || c.aiState === "sick_rest");
+ctx.save();
+ctx.translate(cx, cy);
+ctx.scale(sc, sc);
+ctx.lineJoin = "round";
+ctx.lineCap = "round";
+ctx.fillStyle = "rgba(107, 79, 79, 0.14)";
+ctx.beginPath();
+ctx.ellipse(0, 4, 72, 16, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = t.houseWall;
+ctx.strokeStyle = shadeHex(t.houseWall, -0.25);
+ctx.lineWidth = 2.2;
+ctx.beginPath();
+ctx.roundRect(-58, -88, 116, 90, 12);
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#D9B99B";
+ctx.strokeStyle = shadeHex("#D9B99B", -0.25);
+ctx.beginPath();
+ctx.roundRect(14, -36, 32, 11, 4);
+ctx.fill();
+ctx.stroke();
+["#F4A6B8", "#FFE7A3", "#F9C9D4"].forEach((fc, idx) => {
+ctx.fillStyle = fc;
+ctx.beginPath();
+ctx.arc(20 + idx * 10, -39, 4, 0, Math.PI * 2);
+ctx.fill();
+});
+ctx.fillStyle = t.night ? "#FFE7A3" : "#CBE8F5";
+ctx.strokeStyle = shadeHex(t.houseRoof, -0.25);
+ctx.beginPath();
+ctx.arc(26, -54, 5, Math.PI, 0);
+ctx.arc(34, -54, 5, Math.PI, 0);
+ctx.lineTo(30, -45);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#5D4545";
+ctx.beginPath();
+ctx.arc(-18, -34, 25, Math.PI, 0);
+ctx.lineTo(7, 2);
+ctx.lineTo(-43, 2);
+ctx.closePath();
+ctx.fill();
+ctx.fillStyle = "#F9C9D4";
+ctx.strokeStyle = shadeHex("#F9C9D4", -0.25);
+ctx.beginPath();
+ctx.ellipse(-18, -2, 20, 7.5, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+if (catsInside.length > 0) {
+ctx.save();
+ctx.beginPath();
+ctx.arc(-18, -34, 24, Math.PI, 0);
+ctx.lineTo(6, 2);
+ctx.lineTo(-42, 2);
+ctx.closePath();
+ctx.clip();
+const sleeper = catsInside[0];
+drawCat(ctx, sleeper, -18, -3, 0.42 * sleeper.growth, false, true);
+ctx.restore();
+}
+ctx.fillStyle = t.houseRoof;
+ctx.strokeStyle = shadeHex(t.houseRoof, -0.26);
+ctx.lineWidth = 2.4;
+ctx.beginPath();
+ctx.moveTo(-72, -82);
+ctx.lineTo(0, -138);
+ctx.lineTo(72, -82);
+for (let sx = 60; sx >= -60; sx -= 24) {
+ctx.quadraticCurveTo(sx + 6, -73, sx - 12, -82);
+}
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#FFE7A3";
+ctx.strokeStyle = shadeHex("#FFE7A3", -0.28);
+ctx.beginPath();
+ctx.roundRect(-24, -104, 48, 15, 6);
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#6B4F4F";
+ctx.font = "800 8px Nunito, sans-serif";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+ctx.fillText("Kitty Home", 0, -96);
+ctx.strokeStyle = "#6B4F4F";
+ctx.beginPath();
+ctx.moveTo(54, -80);
+ctx.lineTo(54, -68);
+ctx.stroke();
+if (t.night) {
+const lg = ctx.createRadialGradient(54, -62, 2, 54, -62, 34);
+lg.addColorStop(0, "rgba(255, 231, 163, 0.72)");
+lg.addColorStop(1, "rgba(255, 231, 163, 0)");
+ctx.fillStyle = lg;
+ctx.beginPath();
+ctx.arc(54, -62, 34, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.fillStyle = "#FFE7A3";
+ctx.strokeStyle = shadeHex("#FFE7A3", -0.28);
+ctx.beginPath();
+ctx.roundRect(49, -68, 10, 12, 4);
+ctx.fill();
+ctx.stroke();
+ctx.restore();
+}
+function drawBowls(bx, by, sc) {
+ctx.save();
+ctx.translate(bx, by);
+ctx.scale(sc, sc);
+ctx.fillStyle = "#F9C9D4";
+ctx.strokeStyle = shadeHex("#F9C9D4", -0.25);
+ctx.lineWidth = 1.8;
+ctx.beginPath();
+ctx.ellipse(-18, 0, 16, 7, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+if (state.bowlMeals > 0) {
+ctx.fillStyle = "#E0B088";
+ctx.beginPath();
+ctx.ellipse(-18, -2, 11, 4, 0, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.fillStyle = "#BFE6D3";
+ctx.strokeStyle = shadeHex("#BFE6D3", -0.25);
+ctx.beginPath();
+ctx.ellipse(18, 2, 15, 6.5, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#BAE6FD";
+ctx.beginPath();
+ctx.ellipse(18, 0.5, 10, 3.6, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+}
+function drawMess(m, x, y, sc) {
+ctx.save();
+ctx.translate(x, y);
+ctx.scale(sc * m.scale, sc * m.scale);
+ctx.lineJoin = "round";
+if (m.type === "leaf") {
+[[-6, 0, "#D9B99B", -0.3], [5, 2, "#E5B293", 0.4], [0, -3, "#CBE3A3", 0.1]].forEach(([lx, ly, c, r]) => {
+ctx.save(); ctx.translate(lx, ly); ctx.rotate(r);
+ctx.fillStyle = c; ctx.strokeStyle = shadeHex(c, -0.25); ctx.lineWidth = 1.4;
+ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.restore();
+});
+} else if (m.type === "paws") {
+[[-8, 3], [6, -2]].forEach(([px, py]) => {
+ctx.fillStyle = "rgba(156, 122, 104, 0.65)";
+ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath();
+ctx.arc(px - 3, py - 4, 1.4, 0, Math.PI * 2);
+ctx.arc(px, py - 5, 1.4, 0, Math.PI * 2);
+ctx.arc(px + 3, py - 4, 1.4, 0, Math.PI * 2);
+ctx.fill();
+});
+} else if (m.type === "hairball") {
+ctx.fillStyle = "#D9C4B0"; ctx.strokeStyle = shadeHex("#D9C4B0", -0.25); ctx.lineWidth = 1.5;
+ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+} else if (m.type === "crumbs") {
+[[-5, 1, 2.6], [2, -2, 2.2], [6, 3, 2]].forEach(([cx, cy, r]) => {
+ctx.fillStyle = "#E8B982"; ctx.strokeStyle = shadeHex("#E8B982", -0.25); ctx.lineWidth = 1.2;
+ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+});
+} else {
+ctx.fillStyle = "#D2C4B4"; ctx.strokeStyle = shadeHex("#D2C4B4", -0.25); ctx.lineWidth = 1.5;
+ctx.beginPath(); ctx.ellipse(0, 2, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.beginPath(); ctx.arc(-2, -1, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+ctx.restore();
+}
+function drawTreat(tr, x, y, sc) {
+const bounce = tr.bounceAge < 0.45 ? Math.abs(Math.sin(tr.bounceAge * 14)) * 12 * (1 - tr.bounceAge / 0.45) : 0;
+ctx.save();
+ctx.translate(x, y);
+ctx.scale(sc, sc);
+ctx.fillStyle = "rgba(107, 79, 79, 0.16)";
+ctx.beginPath();
+ctx.ellipse(0, 3, 10, 4, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.translate(0, -bounce);
+ctx.fillStyle = "#FFE7A3";
+ctx.strokeStyle = shadeHex("#FFE7A3", -0.28);
+ctx.lineWidth = 1.6;
+ctx.beginPath();
+ctx.ellipse(2, 0, 8, 5, 0, 0, Math.PI * 2);
+ctx.moveTo(-6, 0);
+ctx.lineTo(-11, -4);
+ctx.lineTo(-11, 4);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#6B4F4F";
+ctx.beginPath();
+ctx.arc(5, -1, 1.1, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+}
+function traceCatBodyPath(g, pose, stride) {
+g.beginPath();
+if (pose === "stretch") {
+g.ellipse(2, -18, 30, 14, -0.24, 0, Math.PI * 2);
+} else if (pose === "loaf") {
+g.ellipse(0, -16, 26, 17, 0, 0, Math.PI * 2);
+} else {
+g.ellipse(-2, -20, 23, 19, 0.08, 0, Math.PI * 2);
+}
+}
+function traceCatHeadPath(g, hx, hy) {
+g.beginPath();
+g.moveTo(hx - 23, hy + 2);
+g.quadraticCurveTo(hx - 24, hy - 20, hx, hy - 20);
+g.quadraticCurveTo(hx + 24, hy - 20, hx + 23, hy + 2);
+g.quadraticCurveTo(hx + 24, hy + 18, hx, hy + 18);
+g.quadraticCurveTo(hx - 24, hy + 18, hx - 23, hy + 2);
+g.closePath();
+}
+function drawCat(g, cat, x, y, sc, isPreview = false, insideDoor = false) {
+const coat = cat.sick ? desaturateHex(cat.coatColor, 0.32) : cat.coatColor;
+const mark = cat.sick ? desaturateHex(cat.markColor, 0.32) : cat.markColor;
+const outline = shadeHex(coat, -0.25);
+const isSleepCurl = cat.pose === "sleep_curl";
+const walkBob = cat.pose === "walk" ? Math.abs(Math.sin(cat.walkCycle * 2)) * 2.2 : 0;
+const purrShake = cat.purrTimer > 0 && !isPreview ? Math.sin(time * 42) * 1.1 : 0;
+const pounceHop = cat.pose === "pounce" ? Math.abs(Math.sin(time * 9)) * 7 : 0;
+const breathY = 1 + Math.sin(time * 2.6 + cat.walkCycle) * 0.015;
+const stride = cat.pose === "walk" ? Math.sin(cat.walkCycle) * 6 : 0;
+g.save();
+g.translate(x + purrShake, y - walkBob - pounceHop);
+g.scale(sc, sc);
+if (!isPreview) g.scale(cat.facing, 1);
+g.lineJoin = "round";
+g.lineCap = "round";
+if (!insideDoor) {
+g.fillStyle = "rgba(107, 79, 79, 0.16)";
+g.beginPath();
+g.ellipse(0, 3, 28, 8, 0, 0, Math.PI * 2);
+g.fill();
+}
+if (isSleepCurl) {
+g.fillStyle = coat;
+g.strokeStyle = outline;
+g.lineWidth = 2;
+g.beginPath();
+g.ellipse(0, -15, 25, 17, 0, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+if (cat.pattern === "tabby" || cat.pattern === "spotted") {
+g.fillStyle = mark;
+g.beginPath();
+g.ellipse(-6, -21, 7, 4, 0.2, 0, Math.PI * 2);
+g.ellipse(6, -18, 6, 4, -0.2, 0, Math.PI * 2);
+g.fill();
+}
+g.fillStyle = cat.pattern === "siamese" ? mark : coat;
+g.strokeStyle = shadeHex(g.fillStyle, -0.25);
+g.beginPath();
+g.ellipse(6, -8, 17, 6.5, -0.1, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+g.fillStyle = coat;
+g.strokeStyle = outline;
+g.beginPath();
+g.ellipse(-10, -21, 14, 11, -0.1, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+g.strokeStyle = "#6B4F4F";
+g.lineWidth = 1.7;
+g.beginPath();
+g.arc(-15, -20, 3, 0.2, Math.PI - 0.2);
+g.stroke();
+g.beginPath();
+g.arc(-6, -20, 3, 0.2, Math.PI - 0.2);
+g.stroke();
+g.restore();
+drawNameAndStatus(g, cat, x, y - 34 * sc, sc, isPreview);
+return;
+}
+const hx = cat.pose === "eat" ? 16 : (cat.pose === "stretch" ? 20 : 10);
+const hy = cat.pose === "eat" ? -28 : (cat.pose === "stretch" ? -26 : -40);
+const nuzRot = cat.pose === "nuzzle" ? 0.14 : 0;
+const tailBase = cat.pattern === "siamese" ? mark : coat;
+const tailSway = Math.sin(time * (cat.pose === "pounce" ? 8 : 1.4) + cat.walkCycle) * 7;
+g.save();
+g.strokeStyle = shadeHex(tailBase, -0.25);
+g.lineWidth = 10;
+g.beginPath();
+g.moveTo(-21, -18);
+g.bezierCurveTo(-36, -22 + tailSway * 0.4, -42, -40 + tailSway, -30, -45 + tailSway * 0.8);
+g.stroke();
+g.strokeStyle = tailBase;
+g.lineWidth = 6.5;
+g.stroke();
+g.restore();
+g.fillStyle = shadeHex(coat, -0.05);
+g.strokeStyle = outline;
+g.lineWidth = 2;
+g.beginPath();
+g.ellipse(-13 - stride * 0.4, -12, 11, 12, 0.15, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+g.save();
+g.scale(1, breathY);
+const baseFill = cat.pattern === "calico" ? "#FFFFFF" : (cat.pattern === "siamese" ? "#FFF1D6" : coat);
+g.fillStyle = baseFill;
+g.strokeStyle = shadeHex(baseFill, -0.25);
+g.lineWidth = 2;
+traceCatBodyPath(g, cat.pose, stride);
+g.fill();
+g.save();
+traceCatBodyPath(g, cat.pose, stride);
+g.clip();
+if (cat.pattern === "solid") {
+g.fillStyle = shadeHex(coat, 0.08);
+g.beginPath();
+g.ellipse(8, -13, 12, 11, 0, 0, Math.PI * 2);
+g.fill();
+} else if (cat.pattern === "tabby") {
+g.strokeStyle = mark; g.lineWidth = 4;
+[-12, -4, 4].forEach((sx) => {
+g.beginPath();
+g.arc(sx, -24, 11, -0.8, 0.8);
+g.stroke();
+});
+} else if (cat.pattern === "calico") {
+g.fillStyle = coat;
+g.beginPath(); g.ellipse(-14, -24, 14, 11, 0.3, 0, Math.PI * 2); g.fill();
+g.fillStyle = mark;
+g.beginPath(); g.ellipse(4, -27, 11, 9, -0.3, 0, Math.PI * 2); g.fill();
+} else if (cat.pattern === "tuxedo") {
+g.fillStyle = "#FFFFFF";
+g.beginPath(); g.ellipse(10, -14, 11, 13, 0.15, 0, Math.PI * 2); g.fill();
+} else if (cat.pattern === "spotted") {
+g.fillStyle = mark;
+[[-12, -24, 6.5], [-2, -16, 5], [7, -25, 5.5], [-16, -12, 4.5]].forEach(([bx, by, br]) => {
+g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+});
+}
+g.restore();
+traceCatBodyPath(g, cat.pose, stride);
+g.stroke();
+g.restore();
+if (cat.pose !== "loaf") {
+const pawBase = cat.pattern === "tuxedo" ? "#FFFFFF" : (cat.pattern === "siamese" ? mark : coat);
+const legOffsets = [[4 + stride * 0.5, 0], [14 - stride * 0.5, 1]];
+legOffsets.forEach(([lx, lIdx]) => {
+const liftY = (cat.pose === "groom" && lIdx === 1) ? -21 : 0;
+const liftX = (cat.pose === "groom" && lIdx === 1) ? 4 : 0;
+g.fillStyle = coat;
+g.strokeStyle = outline;
+g.lineWidth = 2;
+g.beginPath();
+g.roundRect(lx + liftX - 4.5, -16 + liftY, 9, 17, 4.5);
+g.fill();
+g.stroke();
+g.fillStyle = pawBase;
+g.beginPath();
+g.ellipse(lx + liftX + 0.5, 0 + liftY, 5.4, 3.6, 0, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+g.strokeStyle = outline; g.lineWidth = 1.1;
+g.beginPath();
+g.moveTo(lx + liftX - 1, 0 + liftY); g.lineTo(lx + liftX - 1, 2.5 + liftY);
+g.moveTo(lx + liftX + 2, 0 + liftY); g.lineTo(lx + liftX + 2, 2.5 + liftY);
+g.stroke();
+});
+}
+g.save();
+g.translate(hx, hy);
+g.rotate(nuzRot);
+const earDroop = cat.sick ? 0.42 : 0;
+const twitchL = (cat.twitchTimer < 0.22 && cat.twitchSide < 0) ? 0.16 : 0;
+const twitchR = (cat.twitchTimer < 0.22 && cat.twitchSide > 0) ? -0.16 : 0;
+const earBase = cat.pattern === "siamese" ? mark : (cat.pattern === "calico" ? coat : coat);
+[[-14, -14, -0.25 - earDroop + twitchL], [14, -14, 0.25 + earDroop + twitchR]].forEach(([ex, ey, er], idx) => {
+g.save();
+g.translate(ex, ey);
+g.rotate(er);
+g.fillStyle = idx === 1 && cat.pattern === "calico" ? mark : earBase;
+g.strokeStyle = shadeHex(earBase, -0.25);
+g.lineWidth = 2;
+g.beginPath();
+g.moveTo(-9, 6);
+g.quadraticCurveTo(-2, -14, 1, -13);
+g.quadraticCurveTo(6, -12, 9, 6);
+g.closePath();
+g.fill();
+g.stroke();
+g.fillStyle = "#F7B6C2";
+g.beginPath();
+g.moveTo(-4, 4);
+g.quadraticCurveTo(0, -7, 1, -7);
+g.quadraticCurveTo(3, -6, 5, 4);
+g.closePath();
+g.fill();
+g.restore();
+});
+const headFill = cat.pattern === "calico" ? "#FFFFFF" : (cat.pattern === "siamese" ? "#FFF1D6" : coat);
+g.fillStyle = headFill;
+g.strokeStyle = shadeHex(headFill, -0.25);
+g.lineWidth = 2;
+traceCatHeadPath(g, 0, 0);
+g.fill();
+g.save();
+traceCatHeadPath(g, 0, 0);
+g.clip();
+if (cat.pattern === "tabby") {
+g.strokeStyle = mark; g.lineWidth = 2.1;
+g.beginPath();
+g.moveTo(-5, -14); g.lineTo(-2, -9); g.lineTo(0, -13); g.lineTo(2, -9); g.lineTo(5, -14);
+g.stroke();
+} else if (cat.pattern === "calico") {
+g.fillStyle = coat;
+g.beginPath(); g.arc(-14, -10, 12, 0, Math.PI * 2); g.fill();
+g.fillStyle = mark;
+g.beginPath(); g.arc(14, -8, 11, 0, Math.PI * 2); g.fill();
+} else if (cat.pattern === "tuxedo") {
+g.fillStyle = "#FFFFFF";
+g.beginPath(); g.ellipse(0, 10, 14, 10, 0, 0, Math.PI * 2); g.fill();
+} else if (cat.pattern === "siamese") {
+g.fillStyle = mark;
+g.beginPath(); g.ellipse(0, 3, 14, 10, 0, 0, Math.PI * 2); g.fill();
+} else if (cat.pattern === "spotted") {
+g.fillStyle = mark;
+g.beginPath(); g.arc(-11, -11, 7.5, 0, Math.PI * 2); g.fill();
+}
+g.restore();
+traceCatHeadPath(g, 0, 0);
+g.stroke();
+g.fillStyle = "rgba(244, 166, 184, 0.35)";
+g.beginPath(); g.ellipse(-13, 6, 4.8, 2.8, 0, 0, Math.PI * 2); g.fill();
+g.beginPath(); g.ellipse(13, 6, 4.8, 2.8, 0, 0, Math.PI * 2); g.fill();
+const blink = cat.blinkPhase > 0;
+const expr = cat.sick ? "sick" : cat.expr;
+[-8.5, 8.5].forEach((ex) => {
+if (blink || expr === "sleepy") {
+g.strokeStyle = "#5B4242"; g.lineWidth = 1.9;
+g.beginPath(); g.arc(ex, 0, 4.2, 0.15, Math.PI - 0.15); g.stroke();
+} else if (expr === "happy") {
+g.strokeStyle = "#5B4242"; g.lineWidth = 2;
+g.beginPath(); g.arc(ex, 3, 4.2, Math.PI + 0.25, -0.25); g.stroke();
+} else if (expr === "love") {
+g.fillStyle = "#F4A6B8";
+g.beginPath();
+g.arc(ex - 2, -2, 2.4, Math.PI, 0);
+g.arc(ex + 2, -2, 2.4, Math.PI, 0);
+g.lineTo(ex, 4);
+g.closePath();
+g.fill();
+} else {
+const eyeH = expr === "sick" ? 3.5 : (expr === "surprised" ? 6.2 : 5.4);
+const eyeW = expr === "surprised" ? 5.2 : 4.2;
+g.fillStyle = cat.eyeColor;
+g.beginPath(); g.ellipse(ex, -1, eyeW, eyeH, 0, 0, Math.PI * 2); g.fill();
+g.fillStyle = "#4A3535";
+g.beginPath(); g.ellipse(ex, -1, eyeW * 0.58, eyeH * 0.65, 0, 0, Math.PI * 2); g.fill();
+g.fillStyle = "#FFFFFF";
+g.beginPath(); g.arc(ex - 1.4, -3.2, 1.55, 0, Math.PI * 2); g.fill();
+g.beginPath(); g.arc(ex + 1.3, 1.2, 0.85, 0, Math.PI * 2); g.fill();
+if (expr === "sick") {
+g.fillStyle = "rgba(186, 230, 253, 0.85)";
+g.beginPath(); g.arc(ex + 2, 4, 1.5, 0, Math.PI * 2); g.fill();
+}
+}
+});
+g.fillStyle = "#F29BB0";
+g.beginPath();
+g.moveTo(-2.4, 3.2); g.lineTo(2.4, 3.2); g.lineTo(0, 5.8); g.closePath();
+g.fill();
+g.strokeStyle = "#6B4F4F"; g.lineWidth = 1.4;
+g.beginPath();
+g.arc(-2.5, 6.2, 2.5, 0, Math.PI);
+g.arc(2.5, 6.2, 2.5, 0, Math.PI);
+g.stroke();
+g.strokeStyle = "rgba(107, 79, 79, 0.40)"; g.lineWidth = 1.05;
+[-1, 1].forEach((side) => {
+[-2, 1.5, 5].forEach((wy, wi) => {
+g.beginPath();
+g.moveTo(side * 16, wy);
+g.lineTo(side * 27, wy + (wi - 1) * 2.2);
+g.stroke();
+});
+});
+const accCol = cat.accessoryColor || "#F4A6B8";
+const accLine = shadeHex(accCol, -0.25);
+if (cat.accessory === "bow") {
+g.fillStyle = accCol; g.strokeStyle = accLine; g.lineWidth = 1.4;
+g.beginPath(); g.ellipse(9, -18, 5, 3, -0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+g.beginPath(); g.ellipse(17, -15, 5, 3, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+g.beginPath(); g.arc(13, -16.5, 2.2, 0, Math.PI * 2); g.fill(); g.stroke();
+} else if (cat.accessory === "bell") {
+g.strokeStyle = accCol; g.lineWidth = 4;
+g.beginPath(); g.arc(0, 14, 15, 0.4, Math.PI - 0.4); g.stroke();
+g.fillStyle = "#FFE7A3"; g.strokeStyle = shadeHex("#FFE7A3", -0.28); g.lineWidth = 1.4;
+g.beginPath(); g.arc(2, 21, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+} else if (cat.accessory === "flower") {
+[-8, 0, 8].forEach((fx, fi) => {
+g.fillStyle = fi === 1 ? accCol : "#FFE7A3";
+g.strokeStyle = shadeHex(g.fillStyle, -0.25); g.lineWidth = 1.2;
+g.beginPath(); g.arc(fx, -20 + Math.abs(fx) * 0.15, 4.2, 0, Math.PI * 2); g.fill(); g.stroke();
+});
+} else if (cat.accessory === "scarf") {
+g.fillStyle = accCol; g.strokeStyle = accLine; g.lineWidth = 1.5;
+g.beginPath(); g.roundRect(-14, 13, 28, 7, 3.5); g.fill(); g.stroke();
+g.beginPath(); g.roundRect(-10, 18, 8, 12, 3); g.fill(); g.stroke();
+} else if (cat.accessory === "berry") {
+g.fillStyle = accCol; g.strokeStyle = accLine; g.lineWidth = 1.5;
+g.beginPath(); g.arc(0, -21, 9, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+g.fillStyle = "#BFE6D3";
+g.beginPath(); g.ellipse(0, -30, 4, 2, 0, 0, Math.PI * 2); g.fill();
+}
+if (cat.sick) {
+g.fillStyle = "#FFF8F0"; g.strokeStyle = "#F4A6B8"; g.lineWidth = 1.4;
+g.beginPath(); g.roundRect(-24, -22, 6, 15, 3); g.fill(); g.stroke();
+g.fillStyle = "#F4A6B8";
+g.beginPath(); g.arc(-21, -10, 2.2, 0, Math.PI * 2); g.fill();
+}
+g.restore();
+g.restore();
+drawNameAndStatus(g, cat, x, y - 66 * sc, sc, isPreview);
+}
+function drawNameAndStatus(g, cat, x, topY, sc, isPreview) {
+if (isPreview) return;
+if (state.showNames) {
+g.save();
+g.font = "800 11px Nunito, Quicksand, ui-rounded, sans-serif";
+const txt = cat.name;
+const tw = Math.max(32, g.measureText(txt).width + 14);
+g.fillStyle = "rgba(255, 248, 240, 0.88)";
+g.strokeStyle = "rgba(244, 166, 184, 0.55)";
+g.lineWidth = 1.3;
+g.beginPath();
+g.roundRect(x - tw / 2, topY - 12, tw, 18, 9);
+g.fill();
+g.stroke();
+g.fillStyle = "#6B4F4F";
+g.textAlign = "center";
+g.textBaseline = "middle";
+g.fillText(txt, x, topY - 3);
+g.restore();
+}
+const msg = cat.bubbleTimer > 0 ? cat.bubble : (cat.fullness < 30 ? "🐟" : (cat.sick ? "🌡️" : ""));
+if (msg) {
+g.save();
+g.fillStyle = "rgba(255, 248, 240, 0.94)";
+g.strokeStyle = "rgba(107, 79, 79, 0.25)";
+g.lineWidth = 1.3;
+g.beginPath();
+g.arc(x + 24 * sc, topY - 22, 11, 0, Math.PI * 2);
+g.fill();
+g.stroke();
+g.font = "12px sans-serif";
+g.textAlign = "center";
+g.textBaseline = "middle";
+g.fillText(msg, x + 24 * sc, topY - 21);
+g.restore();
+}
+}
+function pickWanderPoint(cat) {
+cat.tx = 0.10 + Math.random() * 0.80;
+cat.ty = 0.64 + Math.random() * 0.24;
+}
+function getCleanliness() {
+return Math.max(0, 100 - 16 * state.messes.length);
+}
+function canBreedPair() {
+if (state.cats.length >= state.maxCats) return null;
+if (Date.now() - state.lastBreedAt < 240000) return null; // 4 active min cooldown
+const eligible = state.cats.filter((c) => c.growth >= 0.99 && c.love >= 85 && c.health >= 60 && !c.sick);
+if (eligible.length < 2) return null;
+return [eligible[0], eligible[1]];
+}
+function startBreeding(pair) {
+if (breedingLock || !pair) return;
+breedingLock = true;
+const [a, b] = pair;
+const px = house.nx - 0.08;
+const py = house.ny + 0.05;
+a.aiState = "nuzzle_breed"; a.partnerId = b.id; a.tx = px - 0.025; a.ty = py; a.aiTimer = 4.2;
+b.aiState = "nuzzle_breed"; b.partnerId = a.id; b.tx = px + 0.025; b.ty = py; b.aiTimer = 4.2;
+}
+function completeBreeding(a, b) {
+breedingLock = false;
+if (state.cats.length >= state.maxCats) return;
+const used = new Set(state.cats.map((c) => c.name));
+const pool = KITTEN_NAMES.filter((n) => !used.has(n));
+const name = pool.length ? pool[Math.floor(Math.random() * pool.length)] : `Kitten ${state.cats.length + 1}`;
+const patRoll = Math.random();
+const patterns = ["solid", "tabby", "calico", "tuxedo", "siamese", "spotted"];
+const pattern = patRoll < 0.45 ? a.pattern : (patRoll < 0.90 ? b.pattern : patterns[Math.floor(Math.random() * patterns.length)]);
+const coatColor = lerpColor(a.coatColor, b.coatColor, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 0.08);
+const markColor = Math.random() < 0.5 ? a.markColor : b.markColor;
+const eyeColor = Math.random() < 0.5 ? a.eyeColor : b.eyeColor;
+const kitten = makeCat({
+name, original: false, coatColor, markColor, eyeColor, pattern,
+accessory: "none", growth: 0.58,
+nx: house.nx - 0.06, ny: house.ny + 0.06, fullness: 85, happiness: 95, love: 50, health: 100
+});
+state.cats.push(kitten);
+state.lastBreedAt = Date.now();
+a.love = 40; b.love = 40;
+a.aiState = "idle"; b.aiState = "idle";
+a.partnerId = null; b.partnerId = null;
+for (let i = 0; i < 16; i++) {
+spawnParticle("sparkle", width * (house.nx - 0.06), height * (house.ny + 0.04), {
+vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 60, maxLife: 1.4, col: i % 2 ? "#F4A6B8" : "#FFE7A3"
+});
+}
+playSound("birth");
+showToast(`${a.name} & ${b.name} welcomed ${kitten.name}! 🍼`);
+renderCatTabs();
+saveState();
+}
+const hudWrap = document.getElementById("hudWrap");
+const cleanBar = document.getElementById("cleanBar");
+const catCountLabel = document.getElementById("catCountLabel");
+const drawer = document.getElementById("drawer");
+const openDrawerBtn = document.getElementById("openDrawerBtn");
+const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+const catTabs = document.getElementById("catTabs");
+const catNameInput = document.getElementById("catNameInput");
+const catPatternSelect = document.getElementById("catPatternSelect");
+const coatSwatches = document.getElementById("coatSwatches");
+const markSwatches = document.getElementById("markSwatches");
+const eyeSwatches = document.getElementById("eyeSwatches");
+const catAccSelect = document.getElementById("catAccSelect");
+const catAccColor = document.getElementById("catAccColor");
+const rehomeSlot = document.getElementById("rehomeSlot");
+const breedNowBtn = document.getElementById("breedNowBtn");
+const refillBowlBtn = document.getElementById("refillBowlBtn");
+const autoThemeBtn = document.getElementById("autoThemeBtn");
+const namesBtn = document.getElementById("namesBtn");
+const soundBtn = document.getElementById("soundBtn");
+const fpsBtn = document.getElementById("fpsBtn");
+const maxCatsGroup = document.getElementById("maxCatsGroup");
+const resetConfirmWrap = document.getElementById("resetConfirmWrap");
+const toastEl = document.getElementById("toastEl");
+const mFull = document.getElementById("mFull");
+const mLove = document.getElementById("mLove");
+const mHealth = document.getElementById("mHealth");
+const mEnergy = document.getElementById("mEnergy");
+const catAgeStage = document.getElementById("catAgeStage");
+let toastTimer = null;
+function showToast(msg) {
+toastEl.textContent = msg;
+toastEl.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
+}
+function selectedCat() {
+return state.cats.find((c) => c.id === state.selectedCatId) || state.cats[0];
+}
+function renderSwatches(container, list, prop) {
+container.innerHTML = "";
+list.forEach((hex) => {
+const b = document.createElement("button");
+b.type = "button";
+b.className = "sw-dot";
+b.style.background = hex;
+b.dataset.hex = hex;
+b.addEventListener("click", () => {
+selectedCat()[prop] = hex;
+syncDrawerUI();
+saveState();
+});
+container.appendChild(b);
+});
+const picker = document.createElement("input");
+picker.type = "color";
+picker.addEventListener("input", () => {
+selectedCat()[prop] = picker.value;
+syncDrawerUI();
+saveState();
+});
+container.appendChild(picker);
+}
+renderSwatches(coatSwatches, COAT_SWATCHES, "coatColor");
+renderSwatches(markSwatches, COAT_SWATCHES, "markColor");
+renderSwatches(eyeSwatches, EYE_SWATCHES, "eyeColor");
+let rehomeArm = false;
+function renderCatTabs() {
+catTabs.innerHTML = "";
+state.cats.forEach((c) => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.className = "cat-tab" + (c.id === state.selectedCatId ? " active" : "");
+btn.textContent = `${c.sick ? "🌡️ " : ""}${c.name}`;
+btn.addEventListener("click", () => {
+state.selectedCatId = c.id;
+rehomeArm = false;
+renderCatTabs();
+syncDrawerUI();
+});
+catTabs.appendChild(btn);
+});
+}
+function syncDrawerUI() {
+const c = selectedCat();
+catNameInput.value = c.name;
+catPatternSelect.value = c.pattern;
+catAccSelect.value = c.accessory;
+catAccColor.value = c.accessoryColor;
+const updateSw = (cont, val) => {
+cont.querySelectorAll(".sw-dot").forEach((d) => d.classList.toggle("active", d.dataset.hex.toLowerCase() === val.toLowerCase()));
+const pk = cont.querySelector("input[type=color]");
+if (pk) pk.value = val;
+};
+updateSw(coatSwatches, c.coatColor);
+updateSw(markSwatches, c.markColor);
+updateSw(eyeSwatches, c.eyeColor);
+mFull.style.width = `${Math.round(c.fullness)}%`;
+mLove.style.width = `${Math.round(c.love)}%`;
+mHealth.style.width = `${Math.round(c.health)}%`;
+mEnergy.style.width = `${Math.round(c.energy)}%`;
+catAgeStage.textContent = c.growth < 0.99 ? `Kitten (${Math.round(c.growth * 100)}%)` : "Adult";
+const eligible = canBreedPair();
+breedNowBtn.style.display = eligible ? "inline-block" : "none";
+rehomeSlot.innerHTML = "";
+if (!c.original && state.cats.length > 2) {
+const rb = document.createElement("button");
+rb.type = "button";
+rb.className = "soft-btn";
+rb.style.padding = "2px 8px";
+rb.style.fontSize = "10px";
+rb.textContent = rehomeArm ? "Confirm Rehome?" : "Rehome";
+rb.addEventListener("click", () => {
+if (!rehomeArm) {
+rehomeArm = true;
+syncDrawerUI();
+} else {
+const nm = c.name;
+state.cats = state.cats.filter((x) => x.id !== c.id);
+state.selectedCatId = state.cats[0].id;
+rehomeArm = false;
+renderCatTabs();
+syncDrawerUI();
+saveState();
+showToast(`${nm} found a loving new home 🏡`);
+}
+});
+rehomeSlot.appendChild(rb);
+}
+document.querySelectorAll("[data-theme]").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.theme));
+autoThemeBtn.textContent = `🕒 Auto Time: ${state.autoTheme ? "On" : "Off"}`;
+autoThemeBtn.classList.toggle("active", state.autoTheme);
+namesBtn.textContent = `🏷 Names: ${state.showNames ? "On" : "Off"}`;
+namesBtn.classList.toggle("active", state.showNames);
+soundBtn.textContent = `🔊 Sound: ${state.sound ? "On" : "Off"}`;
+soundBtn.classList.toggle("active", state.sound);
+fpsBtn.textContent = `⚡ ${state.fpsCap} FPS`;
+maxCatsGroup.querySelectorAll("[data-max]").forEach((b) => b.classList.toggle("active", Number(b.dataset.max) === state.maxCats));
+pCtx.clearRect(0, 0, 160, 140);
+const clone = { ...c, facing: 1, pose: c.sick ? "sit" : "sit", walkCycle: 0, purrTimer: 0 };
+drawCat(pCtx, clone, 76, 114, 1.35, true, false);
+}
+function setTool(tool) {
+activeTool = tool;
+document.body.dataset.tool = tool;
+hudWrap.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b.dataset.tool === tool));
+}
+hudWrap.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
+function setDrawerOpen(open) {
+drawer.classList.toggle("open", open);
+hudWrap.classList.toggle("active-drawer", open);
+if (open) { renderCatTabs(); syncDrawerUI(); }
+}
+openDrawerBtn.addEventListener("click", () => setDrawerOpen(!drawer.classList.contains("open")));
+closeDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+catNameInput.addEventListener("input", () => {
+selectedCat().name = catNameInput.value.slice(0, 12) || "Kitty";
+renderCatTabs();
+syncDrawerUI();
+saveState();
+});
+catPatternSelect.addEventListener("change", () => {
+selectedCat().pattern = catPatternSelect.value;
+syncDrawerUI();
+saveState();
+});
+catAccSelect.addEventListener("change", () => {
+selectedCat().accessory = catAccSelect.value;
+syncDrawerUI();
+saveState();
+});
+catAccColor.addEventListener("input", () => {
+selectedCat().accessoryColor = catAccColor.value;
+syncDrawerUI();
+saveState();
+});
+breedNowBtn.addEventListener("click", () => {
+const pair = canBreedPair();
+if (pair) { startBreeding(pair); setDrawerOpen(false); }
+});
+refillBowlBtn.addEventListener("click", () => {
+state.bowlMeals = 4;
+playSound("chime");
+showToast("Food bowl refilled! 🐟");
+saveState();
+});
+document.querySelectorAll("[data-theme]").forEach((b) => b.addEventListener("click", () => {
+state.theme = b.dataset.theme;
+state.autoTheme = false;
+staticDirty = true;
+syncDrawerUI();
+saveState();
+}));
+autoThemeBtn.addEventListener("click", () => { state.autoTheme = !state.autoTheme; staticDirty = true; syncDrawerUI(); saveState(); });
+namesBtn.addEventListener("click", () => { state.showNames = !state.showNames; syncDrawerUI(); saveState(); });
+soundBtn.addEventListener("click", () => { state.sound = !state.sound; if (state.sound) playSound("chime"); syncDrawerUI(); saveState(); });
+fpsBtn.addEventListener("click", () => { state.fpsCap = state.fpsCap === 30 ? 60 : 30; syncDrawerUI(); saveState(); });
+maxCatsGroup.querySelectorAll("[data-max]").forEach((b) => b.addEventListener("click", () => {
+state.maxCats = Number(b.dataset.max);
+syncDrawerUI();
+saveState();
+}));
+let resetArm = false;
+document.getElementById("resetGardenBtn").addEventListener("click", function () {
+if (!resetArm) {
+resetArm = true;
+this.textContent = "Confirm Reset Garden?";
+setTimeout(() => { resetArm = false; this.textContent = "↺ Reset Garden"; }, 3500);
+} else {
+resetArm = false;
+this.textContent = "↺ Reset Garden";
+state = createDefaultState();
+staticDirty = true;
+renderCatTabs();
+syncDrawerUI();
+saveState();
+showToast("Garden reset cleanly 🌸");
+}
+});
+const pointer = { x: 0, y: 0, down: false, strokeDist: 0, strokeTimer: 0, lastCatId: null };
+function findCatAt(px, py) {
+const baseH = Math.max(70, Math.min(140, height * 0.11));
+const houseSc = getDepthScale(house.ny) * (width < 680 ? 0.85 : 1);
+const hitTest = (c) => {
+const inDoor = (c.aiState === "nap" || c.aiState === "sick_rest") && Math.hypot(c.nx - c.tx, c.ny - c.ty) < 0.04;
+const cx = inDoor ? (house.nx * width - 18 * houseSc) : (c.nx * width);
+const cy = inDoor ? (house.ny * height - 8 * houseSc) : (c.ny * height);
+const sc = inDoor ? (houseSc * 0.65) : ((baseH / 76) * getDepthScale(c.ny) * c.growth);
+return Math.hypot(px - cx, py - (cy - 24 * sc)) < 44 * sc;
+};
+if (activeTool === "care") {
+for (let i = state.cats.length - 1; i >= 0; i--) {
+if (state.cats[i].sick && hitTest(state.cats[i])) return state.cats[i];
+}
+}
+for (let i = state.cats.length - 1; i >= 0; i--) {
+if (hitTest(state.cats[i])) return state.cats[i];
+}
+return null;
+}
+function sweepMessAt(px, py) {
+let swept = false;
+for (const m of state.messes) {
+if (m.clearing) continue;
+if (Math.hypot(px - m.nx * width, py - m.ny * height) < 38) {
+m.clearing = true;
+swept = true;
+for (let i = 0; i < 8; i++) {
+spawnParticle("sparkle", m.nx * width, m.ny * height, {
+vx: (Math.random() - 0.5) * 70, vy: -20 - Math.random() * 45, maxLife: 0.9, col: i % 2 ? "#BFE6D3" : "#FFE7A3"
+});
+}
+playSound("chime");
+}
+}
+if (swept) saveState();
+return swept;
+}
+function applyToolClick(px, py) {
+if (sweepMessAt(px, py)) return;
+if (Math.hypot(px - yarn.nx * width, py - yarn.ny * height) < 28) {
+yarn.vx = (yarn.nx * width >= px ? 1 : -1) * (0.14 + Math.random() * 0.12);
+yarn.vy = (Math.random() - 0.5) * 0.08;
+state.cats.forEach((c) => {
+if (!c.sick && c.aiState !== "nuzzle_breed" && Math.random() < 0.7) {
+c.aiState = "chase_toy"; c.aiTimer = 4;
+}
+});
+return;
+}
+const cat = findCatAt(px, py);
+if (activeTool === "feed") {
+if (state.treats.length >= 6) state.treats.shift();
+const ny = Math.max(0.62, Math.min(0.89, py / Math.max(1, height)));
+const nx = Math.max(0.08, Math.min(0.92, px / Math.max(1, width)));
+state.treats.push({ id: `tr_${Date.now()}`, nx, ny, bounceAge: 0 });
+saveState();
+return;
+}
+if (activeTool === "care" && cat) {
+if (cat.sick) {
+if (getCleanliness() >= 60) {
+cat.sick = false;
+cat.health = Math.min(100, cat.health + 50);
+cat.happiness = Math.min(100, cat.happiness + 18);
+cat.aiState = "idle";
+cat.expr = "happy"; cat.exprTimer = 2.4;
+for (let i = 0; i < 12; i++) {
+spawnParticle("sparkle", cat.nx * width, cat.ny * height - 30, {
+vx: (Math.random() - 0.5) * 80, vy: -30 - Math.random() * 55, maxLife: 1.2, col: i % 2 ? "#BFE6D3" : "#F4A6B8"
+});
+}
+playSound("chime");
+showToast(`${cat.name} feels better! 💖`);
+renderCatTabs();
+syncDrawerUI();
+saveState();
+} else {
+cat.bubble = "🧹"; cat.bubbleTimer = 2.5;
+showToast("Clean the garden first (✨ ≥ 60%) before healing!");
+}
+} else if (cat.careCooldown <= 0) {
+cat.health = Math.min(100, cat.health + 12);
+cat.happiness = Math.min(100, cat.happiness + 8);
+cat.careCooldown = 30;
+cat.expr = "happy"; cat.exprTimer = 1.6;
+spawnParticle("heart", cat.nx * width, cat.ny * height - 55, { maxLife: 1.4 });
+playSound("purr");
+syncDrawerUI();
+saveState();
+}
+return;
+}
+if (cat) {
+state.selectedCatId = cat.id;
+if (cat.petCooldown <= 0) {
+cat.love = Math.min(100, cat.love + 4);
+cat.happiness = Math.min(100, cat.happiness + 5);
+cat.petCooldown = 2;
+cat.expr = "happy"; cat.exprTimer = 1.5;
+cat.purrTimer = 1.2;
+spawnParticle("heart", px, py - 24, { maxLife: 1.8 });
+playSound("purr");
+saveState();
+}
+if (drawer.classList.contains("open")) { renderCatTabs(); syncDrawerUI(); }
+}
+}
+canvas.addEventListener("pointermove", (e) => {
+lastInputAt = performance.now();
+hudWrap.classList.remove("idle");
+const dist = Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y);
+pointer.x = e.clientX;
+pointer.y = e.clientY;
+if (pointer.down && activeTool === "clean") {
+sweepMessAt(e.clientX, e.clientY);
+}
+const hovered = findCatAt(e.clientX, e.clientY);
+if (hovered) {
+if (pointer.lastCatId !== hovered.id) {
+pointer.lastCatId = hovered.id;
+pointer.strokeDist = 0;
+pointer.strokeTimer = 1.5;
+}
+pointer.strokeDist += dist;
+if (pointer.strokeDist > 150 && pointer.strokeTimer > 0) {
+pointer.strokeDist = 0;
+pointer.strokeTimer = 0;
+hovered.love = Math.min(100, hovered.love + 6);
+hovered.happiness = Math.min(100, hovered.happiness + 6);
+hovered.purrTimer = 1.5;
+hovered.expr = "happy"; hovered.exprTimer = 1.6;
+spawnParticle("heart", hovered.nx * width, hovered.ny * height - 52, { maxLife: 1.8 });
+spawnParticle("heart", hovered.nx * width + 14, hovered.ny * height - 60, { maxLife: 1.6 });
+playSound("purr");
+saveState();
+}
+} else {
+pointer.lastCatId = null;
+pointer.strokeDist = 0;
+}
+});
+canvas.addEventListener("pointerdown", (e) => {
+lastInputAt = performance.now();
+hudWrap.classList.remove("idle");
+pointer.down = true;
+pointer.x = e.clientX;
+pointer.y = e.clientY;
+applyToolClick(e.clientX, e.clientY);
+});
+window.addEventListener("pointerup", () => { pointer.down = false; });
+window.addEventListener("keydown", (e) => {
+if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+lastInputAt = performance.now();
+if (e.key === "1") setTool("pet");
+else if (e.key === "2") setTool("feed");
+else if (e.key === "3") setTool("clean");
+else if (e.key === "4") setTool("care");
+else if (e.key === "h" || e.key === "H") hudWrap.classList.toggle("hidden");
+else if (e.key === "c" || e.key === "C") setDrawerOpen(!drawer.classList.contains("open"));
+else if (e.key === "Escape") setDrawerOpen(false);
+});
+window.addEventListener("beforeunload", saveState);
+setInterval(saveState, 10000);
+function stepSimulation(dt) {
+const minFactor = dt / 60;
+const idleLong = (performance.now() - lastInputAt) > 600000;
+if (pointer.strokeTimer > 0) pointer.strokeTimer -= dt;
+const clean = getCleanliness();
+cleanBar.style.width = `${clean}%`;
+cleanBar.style.background = clean >= 60 ? "#BFE6D3" : (clean >= 40 ? "#FFE7A3" : "#F4A6B8");
+catCountLabel.textContent = `🐱 ${state.cats.length}/${state.maxCats}`;
+messSpawnTimer -= dt * (idleLong ? 0.5 : 1);
+if (messSpawnTimer <= 0) {
+messSpawnTimer = 45 + Math.random() * 30;
+if (state.messes.length < 5) {
+state.messes.push(makeMessObj());
+saveState();
+}
+}
+for (let i = state.messes.length - 1; i >= 0; i--) {
+const m = state.messes[i];
+if (m.clearing) {
+m.scale -= dt * 2.5;
+if (m.scale <= 0) state.messes.splice(i, 1);
+}
+}
+state.treats.forEach((tr) => { tr.bounceAge += dt; });
+if (clean < 40) {
+state.lowCleanSec += dt;
+if (state.lowCleanSec >= 180 && Date.now() - state.lastSickAt >= 180000) {
+const healthy = state.cats.filter((c) => !c.sick);
+if (healthy.length) {
+const target = healthy[Math.floor(Math.random() * healthy.length)];
+target.sick = true;
+target.aiState = "sick_rest";
+state.lastSickAt = Date.now();
+state.lowCleanSec = 0;
+showToast(`${target.name} caught a little sniffle! Clean yard & use Care 💊`);
+renderCatTabs();
+saveState();
+}
+}
+} else {
+state.lowCleanSec = Math.max(0, state.lowCleanSec - dt * 2);
+}
+if (!breedingLock) {
+const pair = canBreedPair();
+if (pair) startBreeding(pair);
+}
+if (Math.abs(yarn.vx) > 0.001 || Math.abs(yarn.vy) > 0.001) {
+yarn.nx += yarn.vx * dt;
+yarn.ny += yarn.vy * dt;
+yarn.rot += yarn.vx * 18 * dt;
+yarn.vx *= Math.pow(0.92, dt * 60);
+yarn.vy *= Math.pow(0.92, dt * 60);
+if (yarn.nx < 0.08 || yarn.nx > 0.92) yarn.vx *= -0.7;
+if (yarn.ny < 0.63 || yarn.ny > 0.89) yarn.vy *= -0.7;
+yarn.nx = Math.max(0.08, Math.min(0.92, yarn.nx));
+yarn.ny = Math.max(0.63, Math.min(0.89, yarn.ny));
+}
+const isNight = effectiveThemeKey() === "starlight";
+state.cats.forEach((c) => {
+if (c.petCooldown > 0) c.petCooldown -= dt;
+if (c.careCooldown > 0) c.careCooldown -= dt;
+if (c.purrTimer > 0) c.purrTimer -= dt;
+if (c.bubbleTimer > 0) c.bubbleTimer -= dt;
+if (c.exprTimer > 0) {
+c.exprTimer -= dt;
+if (c.exprTimer <= 0) c.expr = "normal";
+}
+c.blinkTimer -= dt;
+if (c.blinkTimer <= 0) {
+c.blinkPhase = 0.12;
+c.blinkTimer = 3 + Math.random() * 3;
+}
+if (c.blinkPhase > 0) c.blinkPhase -= dt;
+c.twitchTimer -= dt;
+if (c.twitchTimer <= 0) {
+c.twitchTimer = 4 + Math.random() * 5;
+c.twitchSide = Math.random() > 0.5 ? 1 : -1;
+}
+if (c.growth < 1) {
+c.growth = Math.min(1, c.growth + minFactor * (0.42 / 12));
+}
+c.fullness = Math.max(0, c.fullness - minFactor * 2.5);
+const sleeping = c.aiState === "nap" || c.aiState === "sick_rest";
+c.energy = sleeping
+? Math.min(100, c.energy + minFactor * 6.0)
+: Math.max(0, c.energy - minFactor * 2.0);
+const hapTarget = (c.fullness + clean) * 0.5;
+c.happiness += (hapTarget - c.happiness) * Math.min(1, minFactor * 0.6);
+if (c.sick) {
+c.health = Math.max(20, c.health - minFactor * 3.0); // floor 20, never below
+c.sneezeTimer -= dt;
+if (c.sneezeTimer <= 0) {
+c.sneezeTimer = 6 + Math.random() * 4;
+spawnParticle("sneeze", c.nx * width + c.facing * 24, c.ny * height - 42, { vx: c.facing * 18, vy: -10, maxLife: 1.0, col: "#E2E8F0" });
+}
+}
+if (c.sick) {
+c.aiState = "sick_rest";
+c.tx = house.nx - 0.04; c.ty = house.ny + 0.01;
+} else if (c.aiState !== "nuzzle_breed" && c.aiState !== "eat") {
+const hasTreat = state.treats.length > 0;
+if ((hasTreat && c.fullness < 85) || (c.fullness < 30 && state.bowlMeals > 0)) {
+c.aiState = "seek_food";
+} else if (c.energy < 25 || ((isNight || idleLong) && c.aiState === "idle" && c.aiTimer <= 0 && Math.random() < 0.45)) {
+if (c.aiState !== "nap") {
+c.aiState = "nap";
+c.tx = house.nx - 0.03; c.ty = house.ny + 0.01;
+c.aiTimer = 8 + Math.random() * 10;
+}
+}
+}
+if (c.aiState === "seek_food") {
+const tr = state.treats[0];
+if (tr) {
+c.tx = tr.nx; c.ty = tr.ny;
+if (Math.hypot(c.nx - tr.nx, c.ny - tr.ny) < 0.035) {
+state.treats.shift();
+c.aiState = "eat"; c.aiTimer = 1.5; c.pose = "eat"; c.expr = "happy"; c.exprTimer = 1.8;
+c.fullness = Math.min(100, c.fullness + 25);
+c.love = Math.min(100, c.love + 12);
+c.happiness = Math.min(100, c.happiness + 8);
+for (let h = 0; h < 3; h++) spawnParticle("heart", c.nx * width + (h - 1) * 10, c.ny * height - 48, { maxLife: 1.8 });
+playSound("crunch");
+saveState();
+}
+} else if (state.bowlMeals > 0) {
+c.tx = bowl.nx - 0.02; c.ty = bowl.ny;
+if (Math.hypot(c.nx - c.tx, c.ny - c.ty) < 0.04) {
+state.bowlMeals--;
+c.aiState = "eat"; c.aiTimer = 1.5; c.pose = "eat"; c.expr = "happy"; c.exprTimer = 1.8;
+c.fullness = Math.min(100, c.fullness + 25);
+c.love = Math.min(100, c.love + 10);
+for (let h = 0; h < 2; h++) spawnParticle("heart", c.nx * width + h * 10, c.ny * height - 46, { maxLife: 1.7 });
+playSound("crunch");
+saveState();
+}
+} else {
+c.aiState = "idle";
+}
+} else if (c.aiState === "eat") {
+c.pose = "eat";
+c.aiTimer -= dt;
+if (c.aiTimer <= 0) { c.aiState = "idle"; c.aiTimer = 3 + Math.random() * 4; c.pose = "sit"; }
+} else if (c.aiState === "nuzzle_breed") {
+const dTarget = Math.hypot(c.nx - c.tx, c.ny - c.ty);
+if (dTarget < 0.03) {
+c.pose = "nuzzle";
+c.expr = "love";
+const partner = state.cats.find((x) => x.id === c.partnerId);
+if (partner) c.facing = partner.nx >= c.nx ? 1 : -1;
+if (Math.random() < dt * 4) spawnParticle("heart", c.nx * width, c.ny * height - 56, { maxLife: 1.5 });
+c.aiTimer -= dt;
+if (c.aiTimer <= 0 && partner && c.id < partner.id) {
+completeBreeding(c, partner);
+}
+} else {
+c.pose = "walk";
+}
+} else if (c.aiState === "chase_toy") {
+c.tx = yarn.nx; c.ty = yarn.ny;
+if (Math.hypot(c.nx - yarn.nx, c.ny - yarn.ny) < 0.04) {
+c.pose = "pounce";
+yarn.vx = c.facing * 0.16; yarn.vy = (Math.random() - 0.5) * 0.08;
+c.aiTimer -= dt;
+if (c.aiTimer <= 0) { c.aiState = "idle"; c.aiTimer = 3; }
+} else {
+c.pose = "walk";
+c.aiTimer -= dt;
+if (c.aiTimer <= 0) c.aiState = "idle";
+}
+} else if (c.aiState === "nap" || c.aiState === "sick_rest") {
+if (Math.hypot(c.nx - c.tx, c.ny - c.ty) < 0.04) {
+c.pose = "sleep_curl";
+if (Math.random() < dt * 0.6) spawnParticle("zzz", (house.nx - 0.02) * width, (house.ny - 0.05) * height, { vx: 6, vy: -18, maxLife: 1.8, text: "z" });
+if (!c.sick) {
+c.aiTimer -= dt;
+if (c.energy > 88 && c.aiTimer <= 0) { c.aiState = "idle"; c.pose = "stretch"; c.aiTimer = 2.5; }
+}
+} else {
+c.pose = "walk";
+}
+} else if (c.aiState === "wander") {
+c.pose = "walk";
+if (Math.hypot(c.nx - c.tx, c.ny - c.ty) < 0.03) {
+c.aiState = "idle";
+c.aiTimer = 3 + Math.random() * 5;
+const idlePoses = ["sit", "loaf", "groom", "stretch"];
+c.pose = idlePoses[Math.floor(Math.random() * idlePoses.length)];
+}
+} else {
+c.aiTimer -= dt;
+if (c.aiTimer <= 0) {
+if (Math.random() < (c.growth < 0.75 ? 0.35 : 0.16)) {
+c.aiState = "chase_toy"; c.aiTimer = 3.5;
+} else {
+c.aiState = "wander";
+pickWanderPoint(c);
+}
+}
+}
+if (c.pose === "walk") {
+const dx = c.tx - c.nx;
+const dy = c.ty - c.ny;
+const dist = Math.hypot(dx, dy) || 1;
+if (Math.abs(dx) > 0.004) c.facing = dx >= 0 ? 1 : -1;
+const speed = (c.growth < 0.75 ? 0.085 : 0.062) * getDepthScale(c.ny);
+c.nx += (dx / dist) * speed * dt;
+c.ny += (dy / dist) * speed * 0.65 * dt;
+c.walkCycle += dt * (c.growth < 0.75 ? 11 : 8);
+state.cats.forEach((other) => {
+if (other.id === c.id) return;
+const sx = c.nx - other.nx;
+const sy = c.ny - other.ny;
+const sd = Math.hypot(sx, sy);
+if (sd > 0 && sd < 0.06) {
+c.nx += (sx / sd) * 0.025 * dt;
+c.ny += (sy / sd) * 0.015 * dt;
+}
+});
+}
+c.nx = Math.max(0.08, Math.min(0.92, c.nx));
+c.ny = Math.max(0.62, Math.min(0.90, c.ny));
+});
+}
+let lastFrameTs = 0;
+let lastRenderTs = 0;
+function drawFrame(now) {
+requestAnimationFrame(drawFrame);
+if (document.hidden) { lastFrameTs = now; return; }
+if (!lastFrameTs) lastFrameTs = now;
+const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+lastFrameTs = now;
+const minInt = state.fpsCap === 30 ? 31.5 : 0;
+if (minInt > 0 && now - lastRenderTs < minInt) return;
+lastRenderTs = now;
+time += dt;
+stepSimulation(dt);
+if (now - lastInputAt > 6000 && !drawer.classList.contains("open")) {
+hudWrap.classList.add("idle");
+}
+if (drawer.classList.contains("open")) syncDrawerUI();
+if (staticDirty) renderStaticGarden();
+ctx.drawImage(bgOff, 0, 0, width, height);
+const t = THEMES[effectiveThemeKey()];
+const horizon = height * 0.56;
+if (t.night) {
+ctx.fillStyle = "#FFF8DF";
+for (let i = 0; i < 22; i++) {
+const sx = ((i * 193) % 97) / 97 * width;
+const sy = ((i * 71) % 42) / 100 * height;
+ctx.globalAlpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(time * 1.8 + i));
+ctx.beginPath(); ctx.arc(sx, sy, 1.3, 0, Math.PI * 2); ctx.fill();
+}
+ctx.globalAlpha = 1;
+}
+clouds.forEach((cl) => {
+if (!reducedMotion) cl.x += cl.speed * dt;
+if (cl.x > 1.15) cl.x = -0.15;
+drawCloud(ctx, cl.x * width, cl.y * height, cl.s * (width < 680 ? 0.7 : 1));
+});
+const baseCatH = Math.max(70, Math.min(140, height * 0.11));
+const renderList = [];
+renderList.push({ ny: house.ny, draw: () => drawCatHouse(house.nx * width, house.ny * height, getDepthScale(house.ny) * (width < 680 ? 0.85 : 1), t) });
+renderList.push({ ny: bowl.ny, draw: () => drawBowls(bowl.nx * width, bowl.ny * height, getDepthScale(bowl.ny)) });
+renderList.push({ ny: yarn.ny, draw: () => {
+const yx = yarn.nx * width; const yy = yarn.ny * height; const sc = getDepthScale(yarn.ny);
+ctx.save(); ctx.translate(yx, yy); ctx.scale(sc, sc); ctx.rotate(yarn.rot);
+ctx.fillStyle = "#F4A6B8"; ctx.strokeStyle = shadeHex("#F4A6B8", -0.25); ctx.lineWidth = 1.8;
+ctx.beginPath(); ctx.arc(0, -10, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.strokeStyle = shadeHex("#F4A6B8", -0.18); ctx.lineWidth = 1.2;
+ctx.beginPath(); ctx.arc(-2, -10, 8, -0.6, 1.8); ctx.stroke();
+ctx.restore();
+}});
+state.messes.forEach((m) => renderList.push({ ny: m.ny, draw: () => drawMess(m, m.nx * width, m.ny * height, getDepthScale(m.ny)) }));
+state.treats.forEach((tr) => renderList.push({ ny: tr.ny, draw: () => drawTreat(tr, tr.nx * width, tr.ny * height, getDepthScale(tr.ny)) }));
+state.cats.forEach((c) => {
+if (c.aiState === "nap" || c.aiState === "sick_rest") {
+if (Math.hypot(c.nx - c.tx, c.ny - c.ty) < 0.04) return; // drawn snuggled inside Cat House doorway
+}
+renderList.push({
+ny: c.ny,
+draw: () => drawCat(ctx, c, c.nx * width, c.ny * height, (baseCatH / 76) * getDepthScale(c.ny) * c.growth, false, false)
+});
+});
+renderList.sort((a, b) => a.ny - b.ny).forEach((item) => item.draw());
+const grassCount = Math.floor(width / 36);
+ctx.strokeStyle = shadeHex(t.meadow[1], -0.24);
+ctx.lineWidth = 1.6;
+for (let i = 0; i < grassCount; i++) {
+const gx = (i + 0.5) * (width / grassCount);
+const gy = height - 2;
+const sway = Math.sin(time * 1.6 + i * 0.7) * 4;
+ctx.beginPath();
+ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + sway * 0.5, gy - 8, gx - 3 + sway, gy - 14);
+ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + sway * 0.5, gy - 9, gx + 4 + sway, gy - 16);
+ctx.stroke();
+}
+ambientPool.forEach((a) => {
+if (!reducedMotion) {
+if (t.ambient === "petal") {
+a.x += a.vx * dt; a.y += a.vy * dt;
+if (a.x > width + 12) a.x = -12;
+if (a.y > height + 12) { a.y = -12; a.x = Math.random() * width; }
+} else {
+a.x += Math.sin(time + a.phase) * 12 * dt;
+a.y += Math.cos(time * 0.8 + a.phase) * 8 * dt;
+}
+}
+ctx.save();
+ctx.translate(a.x, a.y);
+if (t.ambient === "petal") {
+ctx.rotate(time + a.phase);
+ctx.fillStyle = rgba(t.treeLeaf, 0.75);
+ctx.beginPath(); ctx.ellipse(0, 0, 5 * a.s, 2.8 * a.s, 0, 0, Math.PI * 2); ctx.fill();
+} else {
+ctx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2.4 + a.phase));
+ctx.fillStyle = "#FFE7A3";
+ctx.beginPath(); ctx.arc(0, 0, 2.4 * a.s, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+});
+if (!t.night) {
+butterflies.forEach((b) => {
+const bx = (b.nx + Math.sin(time * 0.4 + b.phase) * 0.14) * width;
+const by = (b.ny + Math.cos(time * 0.7 + b.phase) * 0.06) * height;
+const flap = Math.abs(Math.sin(time * 9 + b.phase));
+ctx.save();
+ctx.translate(bx, by);
+ctx.fillStyle = b.col;
+ctx.strokeStyle = shadeHex(b.col, -0.25);
+ctx.lineWidth = 1.1;
+ctx.beginPath(); ctx.ellipse(-3, 0, 5 * flap + 1.5, 4, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.beginPath(); ctx.ellipse(3, 0, 5 * flap + 1.5, 4, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.restore();
+});
+}
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i];
+p.life += dt;
+if (p.life >= p.maxLife) { particles.splice(i, 1); continue; }
+p.x += p.vx * dt + Math.sin(p.life * 4 + p.phase) * 12 * dt;
+p.y += p.vy * dt;
+const alpha = 1 - Math.pow(p.life / p.maxLife, 1.5);
+ctx.save();
+ctx.globalAlpha = alpha;
+ctx.translate(p.x, p.y);
+if (p.type === "heart") {
+ctx.fillStyle = p.col;
+ctx.strokeStyle = shadeHex(p.col, -0.22);
+ctx.lineWidth = 1.2;
+ctx.beginPath();
+ctx.arc(-3.5, -2, 3.8, Math.PI, 0);
+ctx.arc(3.5, -2, 3.8, Math.PI, 0);
+ctx.lineTo(0, 6);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+} else if (p.type === "sparkle") {
+ctx.fillStyle = p.col;
+ctx.beginPath();
+ctx.moveTo(0, -6); ctx.lineTo(2, -2); ctx.lineTo(6, 0); ctx.lineTo(2, 2);
+ctx.lineTo(0, 6); ctx.lineTo(-2, 2); ctx.lineTo(-6, 0); ctx.lineTo(-2, -2);
+ctx.closePath();
+ctx.fill();
+} else if (p.type === "zzz") {
+ctx.fillStyle = "#6B4F4F";
+ctx.font = "800 12px Nunito, sans-serif";
+ctx.fillText("z", 0, 0);
+} else {
+ctx.fillStyle = p.col;
+ctx.beginPath(); ctx.arc(0, 0, 5 + p.life * 5, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+}
+}
+window.__catGardenTest = {
+getState: () => state,
+spawnMess: () => { if (state.messes.length < 5) state.messes.push(makeMessObj()); },
+fastForwardLowClean: (sec) => { state.lowCleanSec += sec; state.lastSickAt = 0; stepSimulation(1); },
+forceBreedReady: () => {
+state.cats[0].love = 92; state.cats[0].health = 95; state.cats[0].growth = 1;
+state.cats[1].love = 92; state.cats[1].health = 95; state.cats[1].growth = 1;
+state.lastBreedAt = 0;
+stepSimulation(0.05);
+state.cats.forEach((c) => { if (c.aiState === "nuzzle_breed") { c.nx = c.tx; c.ny = c.ty; c.aiTimer = 0.01; } });
+stepSimulation(0.05);
+},
+getParticlesCount: () => particles.length
+};
+resize();
+window.addEventListener("resize", resize);
+renderCatTabs();
+syncDrawerUI();
+requestAnimationFrame(drawFrame);
+})();
+</script>
+</body>
+</html>

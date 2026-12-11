@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>z41m Constellation Wallpaper</title>
   <style>
     * {
@@ -17,6 +17,7 @@
       overflow: hidden;
       background: #070b14;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     canvas {
@@ -24,11 +25,12 @@
       width: 100vw;
       height: 100vh;
       cursor: default;
+      touch-action: none;
     }
 
     .settings-shell {
       position: fixed;
-      top: 18px;
+      top: max(18px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
       display: flex;
@@ -377,6 +379,105 @@
       background: rgba(255, 255, 255, 0.14);
       border-color: rgba(255, 255, 255, 0.28);
       color: #ffffff;
+    }
+
+    /* Touch devices: keep pill slightly clearer since hover isn't used */
+    @media (hover: none) and (pointer: coarse) {
+      .dock-trigger {
+        opacity: 0.55;
+      }
+    }
+
+    /* Tablet (<= 900px) */
+    @media (max-width: 900px) {
+      .settings-shell {
+        width: calc(100vw - 24px);
+      }
+
+      .settings-panel {
+        width: min(400px, calc(100vw - 24px));
+        max-height: 78vh;
+      }
+
+      .dock-trigger {
+        padding: 8px 16px;
+        font-size: 12.5px;
+      }
+
+      .template-card,
+      .grad-card {
+        min-height: 46px;
+      }
+
+      .quick-swatch {
+        width: 17px;
+        height: 17px;
+      }
+
+      .panel-btn {
+        padding: 8px 13px;
+        font-size: 12px;
+      }
+    }
+
+    /* Mobile Phone (<= 540px) */
+    @media (max-width: 540px) {
+      .settings-shell {
+        top: max(12px, env(safe-area-inset-top));
+        width: calc(100vw - 20px);
+      }
+
+      .settings-panel {
+        width: 100%;
+        max-width: 380px;
+        max-height: 75vh;
+        padding: 14px;
+        border-radius: 16px;
+        gap: 12px;
+      }
+
+      .text-input-wrap {
+        padding: 8px 11px;
+      }
+
+      .text-input-wrap input[type="text"] {
+        font-size: 16px; /* prevents iOS Safari auto-zoom on focus */
+      }
+
+      .template-grid,
+      .gradient-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+
+      .grad-card {
+        height: 42px;
+      }
+
+      .color-card input[type="color"] {
+        width: 26px;
+        height: 26px;
+      }
+
+      .quick-swatches {
+        gap: 7px;
+      }
+
+      .quick-swatch {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    /* Compact Mobile (<= 380px) */
+    @media (max-width: 380px) {
+      .color-row {
+        grid-template-columns: 1fr;
+      }
+
+      .trigger-word {
+        max-width: 82px;
+      }
     }
   </style>
 </head>
@@ -746,14 +847,15 @@
       offscreen.height = height;
 
       const textStr = (label || "z41m").trim() || "z41m";
-      let fontSize = Math.max(70, Math.min(width * 0.24, height * 0.44, 320));
+      const minDim = Math.min(width, height);
+      let fontSize = Math.max(54, Math.min(width * 0.25, height * 0.42, 320));
       octx.font = `900 ${fontSize}px "Inter", "Segoe UI", system-ui, -apple-system, sans-serif`;
 
       // Scale down automatically so longer words still fit cleanly within 84% of screen width
       const measured = octx.measureText(textStr).width;
       const maxWidth = width * 0.84;
       if (measured > maxWidth && measured > 0) {
-        fontSize = Math.max(38, Math.floor(fontSize * (maxWidth / measured)));
+        fontSize = Math.max(30, Math.floor(fontSize * (maxWidth / measured)));
       }
 
       octx.clearRect(0, 0, width, height);
@@ -766,9 +868,10 @@
       const imageData = octx.getImageData(0, 0, width, height).data;
       const targets = [];
 
-      // Keep star count ~130-210 so it looks like a glowing constellation
-      let step = Math.max(7, Math.floor(fontSize / 12));
-      for (let attempt = 0; attempt < 8; attempt++) {
+      // Keep star count ~110-200 and adapt grid step for smaller tablet/mobile screens
+      const targetCap = minDim < 540 ? 150 : 210;
+      let step = Math.max(4, Math.floor(fontSize / 13));
+      for (let attempt = 0; attempt < 9; attempt++) {
         targets.length = 0;
         for (let y = 0; y < height; y += step) {
           for (let x = 0; x < width; x += step) {
@@ -781,8 +884,8 @@
             }
           }
         }
-        if (targets.length <= 210) break;
-        step += 2;
+        if (targets.length <= targetCap) break;
+        step += 1;
       }
 
       return targets;
@@ -930,6 +1033,18 @@
 
     window.addEventListener("pointerleave", () => {
       mouse.active = false;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "touch" && !mouse.dragMode) {
+        mouse.active = false;
+      }
+    });
+
+    window.addEventListener("pointercancel", (e) => {
+      if (e.pointerType === "touch") {
+        mouse.active = false;
+      }
     });
 
     function setPanelOpen(isOpen) {
@@ -1084,6 +1199,13 @@
       time += 0.02;
       drawBackground();
 
+      const viewScale = Math.max(0.58, Math.min(1, Math.min(width, height) / 740));
+      const textLinkDist = Math.round(68 * viewScale);
+      const ambientLinkDist = Math.round(105 * viewScale);
+      const cursorLinkDist = Math.round(150 * viewScale);
+      const pullRadius = Math.round(320 * viewScale);
+      const repelRadius = Math.round(175 * viewScale);
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
 
@@ -1091,7 +1213,7 @@
           if (p.scatter > 0) {
             p.scatter--;
           } else {
-            // Gentle floaty spring back to 'z41m' constellation position
+            // Gentle floaty spring back to constellation position
             const targetX = p.homeX + Math.sin(time + p.phase) * 2.2;
             const targetY = p.homeY + Math.cos(time * 0.9 + p.phase) * 2.2;
             p.vx += (targetX - p.x) * 0.014;
@@ -1106,7 +1228,6 @@
 
           if (mouse.dragMode) {
             // Magnet / drag mode active: pull & carry stars with cursor
-            const pullRadius = 320;
             if (dist < pullRadius) {
               const strength = 1 - dist / pullRadius;
               p.vx -= (dx / dist) * strength * 2.4;
@@ -1117,9 +1238,8 @@
             }
           } else {
             // Hover shatter / repel
-            const maxDist = 175;
-            if (dist < maxDist) {
-              const strength = 1 - dist / maxDist;
+            if (dist < repelRadius) {
+              const strength = 1 - dist / repelRadius;
               p.vx += (dx / dist) * strength * 2.4 + mouse.vx * 0.03 * strength;
               p.vy += (dy / dist) * strength * 2.4 + mouse.vy * 0.03 * strength;
               if (p.isText && strength > 0.35) {
@@ -1156,13 +1276,13 @@
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size * (viewScale < 0.7 ? 0.85 : 1), 0, Math.PI * 2);
         ctx.fill();
 
         // Connect nearby stars into constellation lines
         for (let j = i + 1; j < particles.length; j++) {
           const q = particles[j];
-          const maxLink = (p.isText && q.isText) ? 68 : 105;
+          const maxLink = (p.isText && q.isText) ? textLinkDist : ambientLinkDist;
           const dx = p.x - q.x;
           const dy = p.y - q.y;
           if (Math.abs(dx) > maxLink || Math.abs(dy) > maxLink) continue;
@@ -1181,8 +1301,8 @@
         // Connect stars to cursor
         if (mouse.active) {
           const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-          if (mDist < 150) {
-            ctx.globalAlpha = (1 - mDist / 150) * 0.45;
+          if (mDist < cursorLinkDist) {
+            ctx.globalAlpha = (1 - mDist / cursorLinkDist) * 0.45;
             ctx.strokeStyle = `rgb(${palette.line})`;
             ctx.lineWidth = 1.1;
             ctx.beginPath();

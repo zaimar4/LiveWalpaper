@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>z41m 3D Depth Parallax Terrain Wallpaper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04070e;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: default;
+      touch-action: none;
+    }
+
+    .settings-shell {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .settings-shell.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-14px);
+    }
+
+    .settings-shell.hidden .dock-trigger,
+    .settings-shell.hidden .settings-panel {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dock-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(6, 10, 20, 0.74);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+      opacity: 0.28;
+      transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .dock-trigger:hover,
+    .settings-shell.open .dock-trigger {
+      opacity: 1;
+      border-color: var(--accent, rgba(56, 189, 248, 0.55));
+      background: rgba(8, 14, 28, 0.92);
+    }
+
+    .trigger-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+    }
+
+    .trigger-theme {
+      color: #f8fafc;
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trigger-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .trigger-label {
+      color: rgba(148, 163, 184, 0.9);
+      font-weight: 500;
+    }
+
+    .settings-panel {
+      width: min(392px, 92vw);
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(6, 10, 20, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-shell.open .settings-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.86);
+    }
+
+    .panel-value {
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .segmented.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: rgba(148, 163, 184, 0.92);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      white-space: nowrap;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .seg-btn:hover { color: #f8fafc; }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .theme-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(15, 23, 42, 0.65);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+      text-align: left;
+    }
+
+    .theme-btn:hover {
+      background: rgba(30, 41, 59, 0.85);
+      transform: translateY(-1px);
+    }
+
+    .theme-btn.active {
+      border-color: rgba(255, 255, 255, 0.36);
+      background: rgba(30, 41, 59, 0.94);
+      color: #ffffff;
+    }
+
+    .theme-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .theme-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .slider-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .slider-card input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent, #38bdf8);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .color-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .color-label {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      font-weight: 500;
+      min-width: 82px;
+    }
+
+    .swatch-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .quick-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      padding: 0;
+    }
+
+    .quick-swatch:hover { transform: scale(1.18); }
+
+    .color-picker-input {
+      width: 22px;
+      height: 20px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hint-text {
+      font-size: 10.5px;
+      color: rgba(148, 163, 184, 0.78);
+      line-height: 1.35;
+    }
+
+    .reset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    @media (max-width: 540px) {
+      .theme-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+      .settings-shell { top: max(12px, env(safe-area-inset-top)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="settings-shell" id="settingsShell">
+    <button type="button" class="dock-trigger" id="dockTrigger" aria-expanded="false" aria-controls="settingsPanel">
+      <span class="trigger-dot" id="triggerDot"></span>
+      <span class="trigger-theme" id="triggerTheme">Cyber Cyan</span>
+      <span class="trigger-sep"></span>
+      <span class="trigger-label">Customize</span>
+    </button>
+
+    <div class="settings-panel" id="settingsPanel" role="dialog" aria-label="3D Terrain Wallpaper Settings">
+      <div class="two-col">
+        <div class="panel-section">
+          <div class="panel-header"><span>Surface Style</span></div>
+          <div class="segmented cols-3" id="surfaceGroup">
+            <button type="button" class="seg-btn" data-surface="hybrid">Hybrid</button>
+            <button type="button" class="seg-btn" data-surface="mesh">Mesh</button>
+            <button type="button" class="seg-btn" data-surface="contour">Contour</button>
+          </div>
+        </div>
+        <div class="panel-section">
+          <div class="panel-header"><span>Cursor Force</span></div>
+          <div class="segmented" id="forceGroup">
+            <button type="button" class="seg-btn" data-force="lift">Lift Peak</button>
+            <button type="button" class="seg-btn" data-force="dent">Press Dent</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Terrain Themes</span>
+          <span class="panel-value" id="activeThemeLabel">Cyber Cyan</span>
+        </div>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="slider-card">
+          <div class="panel-header">
+            <span>Wave Speed</span>
+            <span class="panel-value" id="speedValue">1.0x</span>
+          </div>
+          <input type="range" id="speedRange" min="0.2" max="2.2" step="0.1" value="1" />
+        </div>
+        <div class="slider-card">
+          <div class="panel-header">
+            <span>Terrain Height</span>
+            <span class="panel-value" id="heightValue">1.0x</span>
+          </div>
+          <input type="range" id="heightRange" min="0.4" max="1.8" step="0.1" value="1" />
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="slider-card">
+          <div class="panel-header">
+            <span>Parallax Tilt</span>
+            <span class="panel-value" id="parallaxValue">1.0x</span>
+          </div>
+          <input type="range" id="parallaxRange" min="0" max="1.5" step="0.1" value="1" />
+        </div>
+        <div class="panel-section">
+          <div class="panel-header"><span>FPS Cap</span></div>
+          <div class="segmented" id="fpsCapGroup">
+            <button type="button" class="seg-btn" data-fps="30">30 FPS</button>
+            <button type="button" class="seg-btn" data-fps="60">60 FPS</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Elevation Palette</span>
+        </div>
+        <div class="color-rows" id="colorRows"></div>
+      </div>
+
+      <div class="panel-footer">
+        <span class="hint-text">Hover: Tilt &amp; Elastic Lift · Hold: Press<br>Click: 3D Ripple · H: Hide · Space: Pause</span>
+        <button type="button" class="reset-btn" id="resetBtn">Reset Default</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "z41m_terrain_wallpaper_v1";
+
+      const THEME_TEMPLATES = [
+        {
+          id: "cyber-cyan",
+          name: "Cyber Cyan",
+          skyTop: "#03060d",
+          skyHorizon: "#0c1d33",
+          fillBase: "#060c18",
+          crestColor: "#7dd3fc",
+          gridColor: "#0ea5e9",
+          fogColor: "#0c1d33"
+        },
+        {
+          id: "emerald-topo",
+          name: "Emerald Topo",
+          skyTop: "#030807",
+          skyHorizon: "#0b241f",
+          fillBase: "#05100e",
+          crestColor: "#6ee7b7",
+          gridColor: "#10b981",
+          fogColor: "#0b241f"
+        },
+        {
+          id: "amber-dune",
+          name: "Amber Dune",
+          skyTop: "#070504",
+          skyHorizon: "#24160b",
+          fillBase: "#0e0906",
+          crestColor: "#fcd34d",
+          gridColor: "#d97706",
+          fogColor: "#24160b"
+        },
+        {
+          id: "ultraviolet-grid",
+          name: "Ultraviolet",
+          skyTop: "#05040b",
+          skyHorizon: "#1c1033",
+          fillBase: "#090616",
+          crestColor: "#d8b4fe",
+          gridColor: "#8b5cf6",
+          fogColor: "#1c1033"
+        },
+        {
+          id: "crimson-lidar",
+          name: "Crimson LiDAR",
+          skyTop: "#080305",
+          skyHorizon: "#290c14",
+          fillBase: "#100508",
+          crestColor: "#fda4af",
+          gridColor: "#f43f5e",
+          fogColor: "#290c14"
+        },
+        {
+          id: "obsidian-mono",
+          name: "Obsidian Mono",
+          skyTop: "#040507",
+          skyHorizon: "#161922",
+          fillBase: "#080a0e",
+          crestColor: "#f1f5f9",
+          gridColor: "#64748b",
+          fogColor: "#161922"
+        }
+      ];
+
+      const DEFAULT_STATE = {
+        themeId: "cyber-cyan",
+        surface: "hybrid",
+        forceMode: "lift",
+        speed: 1.0,
+        heightScale: 1.0,
+        parallaxScale: 1.0,
+        fpsCap: 60,
+        crestColor: "#7dd3fc",
+        gridColor: "#0ea5e9",
+        fogColor: "#0c1d33"
+      };
+
+      const SWATCH_MAP = {
+        crestColor: ["#7dd3fc", "#6ee7b7", "#fcd34d", "#d8b4fe", "#fda4af", "#f1f5f9"],
+        gridColor: ["#0ea5e9", "#10b981", "#d97706", "#8b5cf6", "#f43f5e", "#64748b"],
+        fogColor: ["#0c1d33", "#0b241f", "#24160b", "#1c1033", "#290c14", "#161922"]
+      };
+
+      function hexToRgb(hex) {
+        const clean = String(hex || "").replace("#", "");
+        const full = clean.length === 3
+          ? clean.split("").map((c) => c + c).join("")
+          : clean.padEnd(6, "0").slice(0, 6);
+        const num = parseInt(full, 16);
+        return Number.isNaN(num)
+          ? { r: 56, g: 189, b: 248 }
+          : { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+
+      function rgba(rgb, alpha) {
+        return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+      }
+
+      function mixRgb(a, b, t) {
+        return {
+          r: Math.round(a.r + (b.r - a.r) * t),
+          g: Math.round(a.g + (b.g - a.g) * t),
+          b: Math.round(a.b + (b.b - a.b) * t)
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_STATE };
+          const p = JSON.parse(raw);
+          const validHex = (v) => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+          return {
+            themeId: typeof p.themeId === "string" && (THEME_TEMPLATES.some((t) => t.id === p.themeId) || p.themeId === "custom")
+              ? p.themeId
+              : DEFAULT_STATE.themeId,
+            surface: ["hybrid", "mesh", "contour"].includes(p.surface) ? p.surface : DEFAULT_STATE.surface,
+            forceMode: ["lift", "dent"].includes(p.forceMode) ? p.forceMode : DEFAULT_STATE.forceMode,
+            speed: Math.min(2.2, Math.max(0.2, Number(p.speed) || DEFAULT_STATE.speed)),
+            heightScale: Math.min(1.8, Math.max(0.4, Number(p.heightScale) || DEFAULT_STATE.heightScale)),
+            parallaxScale: Number.isFinite(Number(p.parallaxScale)) ? Math.min(1.5, Math.max(0, Number(p.parallaxScale))) : DEFAULT_STATE.parallaxScale,
+            fpsCap: [30, 60].includes(Number(p.fpsCap)) ? Number(p.fpsCap) : DEFAULT_STATE.fpsCap,
+            crestColor: validHex(p.crestColor) ? p.crestColor : DEFAULT_STATE.crestColor,
+            gridColor: validHex(p.gridColor) ? p.gridColor : DEFAULT_STATE.gridColor,
+            fogColor: validHex(p.fogColor) ? p.fogColor : DEFAULT_STATE.fogColor
+          };
+        } catch {
+          return { ...DEFAULT_STATE };
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function getActiveTemplate() {
+        return THEME_TEMPLATES.find((t) => t.id === state.themeId) || THEME_TEMPLATES[0];
+      }
+
+      // ─── UI Controls ───
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      const settingsShell = document.getElementById("settingsShell");
+      const dockTrigger = document.getElementById("dockTrigger");
+      const triggerDot = document.getElementById("triggerDot");
+      const triggerTheme = document.getElementById("triggerTheme");
+      const activeThemeLabel = document.getElementById("activeThemeLabel");
+      const surfaceGroup = document.getElementById("surfaceGroup");
+      const forceGroup = document.getElementById("forceGroup");
+      const fpsCapGroup = document.getElementById("fpsCapGroup");
+      const themeGrid = document.getElementById("themeGrid");
+      const speedRange = document.getElementById("speedRange");
+      const speedValue = document.getElementById("speedValue");
+      const heightRange = document.getElementById("heightRange");
+      const heightValue = document.getElementById("heightValue");
+      const parallaxRange = document.getElementById("parallaxRange");
+      const parallaxValue = document.getElementById("parallaxValue");
+      const colorRows = document.getElementById("colorRows");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const themeButtons = new Map();
+      THEME_TEMPLATES.forEach((tpl) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "theme-btn";
+        btn.innerHTML = `<span class="theme-swatch" style="background: radial-gradient(circle at 35% 35%, ${tpl.crestColor}, ${tpl.gridColor});"></span><span class="theme-name">${tpl.name}</span>`;
+        btn.addEventListener("click", () => {
+          state.themeId = tpl.id;
+          state.crestColor = tpl.crestColor;
+          state.gridColor = tpl.gridColor;
+          state.fogColor = tpl.fogColor;
+          syncControlsUI();
+          saveState();
+        });
+        themeGrid.appendChild(btn);
+        themeButtons.set(tpl.id, btn);
+      });
+
+      const colorInputs = {};
+      [
+        { key: "crestColor", label: "Peak Glow" },
+        { key: "gridColor", label: "Grid Lines" },
+        { key: "fogColor", label: "Horizon Fog" }
+      ].forEach(({ key, label }) => {
+        const row = document.createElement("div");
+        row.className = "color-row";
+
+        const lbl = document.createElement("span");
+        lbl.className = "color-label";
+        lbl.textContent = label;
+
+        const strip = document.createElement("div");
+        strip.className = "swatch-strip";
+
+        SWATCH_MAP[key].forEach((hex) => {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "quick-swatch";
+          sw.style.background = hex;
+          sw.title = hex;
+          sw.addEventListener("click", () => {
+            state[key] = hex;
+            state.themeId = "custom";
+            syncControlsUI();
+            saveState();
+          });
+          strip.appendChild(sw);
+        });
+
+        const picker = document.createElement("input");
+        picker.type = "color";
+        picker.className = "color-picker-input";
+        picker.value = state[key];
+        picker.addEventListener("input", () => {
+          state[key] = picker.value;
+          state.themeId = "custom";
+          syncControlsUI();
+          saveState();
+        });
+        strip.appendChild(picker);
+
+        row.appendChild(lbl);
+        row.appendChild(strip);
+        colorRows.appendChild(row);
+        colorInputs[key] = picker;
+      });
+
+      function bindSegmented(group, attr, key, cast = (v) => v) {
+        group.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state[key] = cast(btn.dataset[attr]);
+            syncControlsUI();
+            saveState();
+          });
+        });
+      }
+
+      bindSegmented(surfaceGroup, "surface", "surface");
+      bindSegmented(forceGroup, "force", "forceMode");
+      bindSegmented(fpsCapGroup, "fps", "fpsCap", Number);
+
+      speedRange.addEventListener("input", () => {
+        state.speed = Number(speedRange.value);
+        speedValue.textContent = `${state.speed.toFixed(1)}x`;
+        saveState();
+      });
+      heightRange.addEventListener("input", () => {
+        state.heightScale = Number(heightRange.value);
+        heightValue.textContent = `${state.heightScale.toFixed(1)}x`;
+        saveState();
+      });
+      parallaxRange.addEventListener("input", () => {
+        state.parallaxScale = Number(parallaxRange.value);
+        parallaxValue.textContent = `${state.parallaxScale.toFixed(1)}x`;
+        saveState();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state = { ...DEFAULT_STATE };
+        syncControlsUI();
+        saveState();
+      });
+
+      function setPanelOpen(open) {
+        settingsShell.classList.toggle("open", open);
+        dockTrigger.setAttribute("aria-expanded", String(open));
+      }
+
+      dockTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPanelOpen(!settingsShell.classList.contains("open"));
+      });
+
+      function syncControlsUI() {
+        const tpl = getActiveTemplate();
+        const themeLabel = state.themeId === "custom" ? "Custom Terrain" : tpl.name;
+        triggerTheme.textContent = themeLabel;
+        activeThemeLabel.textContent = themeLabel;
+        triggerDot.style.background = state.crestColor;
+        triggerDot.style.boxShadow = `0 0 10px ${state.crestColor}`;
+        settingsShell.style.setProperty("--accent", state.gridColor);
+
+        themeButtons.forEach((btn, id) => btn.classList.toggle("active", id === state.themeId));
+        surfaceGroup.querySelectorAll(".seg-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.surface === state.surface));
+        forceGroup.querySelectorAll(".seg-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.force === state.forceMode));
+        fpsCapGroup.querySelectorAll(".seg-btn").forEach((btn) => btn.classList.toggle("active", Number(btn.dataset.fps) === state.fpsCap));
+
+        speedRange.value = String(state.speed);
+        speedValue.textContent = `${state.speed.toFixed(1)}x`;
+        heightRange.value = String(state.heightScale);
+        heightValue.textContent = `${state.heightScale.toFixed(1)}x`;
+        parallaxRange.value = String(state.parallaxScale);
+        parallaxValue.textContent = `${state.parallaxScale.toFixed(1)}x`;
+        Object.entries(colorInputs).forEach(([k, inp]) => { inp.value = state[k]; });
+      }
+      syncControlsUI();
+
+      // ─── 3D Terrain Mesh & Physics State ───
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let time = 0;
+      let paused = false;
+
+      let cols = 60;
+      let rows = 42;
+      let worldSpanX = 2400;
+      let zNear = 180;
+      let zFar = 2250;
+      let fovPx = 760;
+
+      // Per-vertex grids
+      let vxGrid = null;
+      let vyGrid = null;
+      let vzGrid = null;
+      let sxGrid = null;
+      let syGrid = null;
+      let szGrid = null;
+      let elasticY = null;
+      let elasticV = null;
+      let energyGrid = null;
+
+      let skyStars = [];
+      const ripples = [];
+
+      const mouse = {
+        x: 0,
+        y: 0,
+        active: false,
+        down: false,
+        normX: 0,
+        normY: 0,
+        smoothX: 0,
+        smoothY: 0,
+        worldX: 0,
+        worldZ: 900,
+        worldValid: false
+      };
+
+      function buildTerrain() {
+        const narrow = width < 680;
+        cols = narrow ? 38 : 66;
+        rows = narrow ? 32 : 44;
+        worldSpanX = narrow ? 2400 : 4200;
+        zNear = 230;
+        zFar = 2400;
+        fovPx = Math.max(540, Math.min(980, width * (narrow ? 1.15 : 0.62)));
+
+        const n = cols * rows;
+        vxGrid = new Float32Array(n);
+        vyGrid = new Float32Array(n);
+        vzGrid = new Float32Array(n);
+        sxGrid = new Float32Array(n);
+        syGrid = new Float32Array(n);
+        szGrid = new Float32Array(n);
+        elasticY = new Float32Array(n);
+        elasticV = new Float32Array(n);
+        energyGrid = new Float32Array(n);
+
+        const starCount = narrow ? 40 : 75;
+        skyStars = Array.from({ length: starCount }, () => ({
+          nx: Math.random(),
+          ny: Math.random() * 0.46,
+          size: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          depth: 0.4 + Math.random() * 0.8
+        }));
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (mouse.x > width || mouse.y > height) mouse.active = false;
+        buildTerrain();
+      }
+
+      // Compute orthogonal 3D camera basis from smoothed cursor parallax
+      function getCamera() {
+        const yaw = mouse.smoothX * 0.20 * state.parallaxScale;
+        const basePitch = 0.34;
+        const pitch = Math.max(0.14, Math.min(0.58, basePitch + mouse.smoothY * 0.11 * state.parallaxScale));
+        const camX = mouse.smoothX * 145 * state.parallaxScale;
+        const camH = 340 - mouse.smoothY * 42 * state.parallaxScale;
+
+        const cp = Math.cos(pitch);
+        const sp = Math.sin(pitch);
+        const cy = Math.cos(yaw);
+        const sy = Math.sin(yaw);
+
+        const fwd = { x: sy * cp, y: -sp, z: cy * cp };
+        const right = { x: cy, y: 0, z: -sy };
+        // fwd x right yields upward screen axis
+        const up = {
+          x: fwd.y * right.z - fwd.z * right.y,
+          y: fwd.z * right.x - fwd.x * right.z,
+          z: fwd.x * right.y - fwd.y * right.x
+        };
+        const horizonY = height * 0.37 - mouse.smoothY * 26 * state.parallaxScale;
+        return { camX, camH, fwd, right, up, horizonY };
+      }
+
+      // Exact screen-to-world y=0 intersection so cursor elevation/ripples track the pointer accurately
+      function screenToTerrain(px, py, cam) {
+        const ndcX = (px - width * 0.5) / fovPx;
+        const ndcY = (cam.horizonY - py) / fovPx;
+        const rx = cam.fwd.x + ndcX * cam.right.x + ndcY * cam.up.x;
+        const ry = cam.fwd.y + ndcX * cam.right.y + ndcY * cam.up.y;
+        const rz = cam.fwd.z + ndcX * cam.right.z + ndcY * cam.up.z;
+        const invLen = 1 / (Math.hypot(rx, ry, rz) || 1);
+        const dx = rx * invLen;
+        const dy = ry * invLen;
+        const dz = rz * invLen;
+
+        if (dy < -0.04) {
+          const t = Math.min(zFar * 1.4, -cam.camH / dy);
+          return {
+            x: cam.camX + dx * t,
+            z: Math.max(zNear, Math.min(zFar * 0.95, dz * t)),
+            valid: true
+          };
+        }
+        return {
+          x: cam.camX + dx * (zFar * 0.75),
+          z: zFar * 0.75,
+          valid: false
+        };
+      }
+
+      function baseWaveElevation(x, z, t) {
+        const sx = x * 0.0020;
+        const sz = z * 0.0022;
+        const drift = t * 1.1;
+        const w1 = Math.sin(sx * 1.15 + drift * 0.6) * Math.cos(sz * 1.05 - drift * 0.85);
+        const w2 = Math.sin((sx + sz) * 1.55 - drift * 1.15) * 0.45;
+        const w3 = Math.cos(sx * 2.1 - sz * 1.7 + drift * 0.7) * 0.22;
+        const ridge = Math.sin(Math.hypot(sx * 0.8, sz * 0.7 - drift * 0.4) * 1.9) * 0.28;
+        return (w1 + w2 + w3 + ridge) * 56 * state.heightScale;
+      }
+
+      function spawnRipple(px, py) {
+        const cam = getCamera();
+        const hit = screenToTerrain(px, py, cam);
+        ripples.push({
+          wx: hit.x,
+          wz: hit.z,
+          age: 0,
+          maxAge: 2.8,
+          power: 1.0
+        });
+        if (ripples.length > 6) ripples.shift();
+      }
+
+      // ─── Input Listeners ───
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("pointermove", (e) => {
+        if (mouse.down && e.buttons === 0) mouse.down = false;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        mouse.normX = (e.clientX / Math.max(1, width) - 0.5) * 2;
+        mouse.normY = (e.clientY / Math.max(1, height) - 0.5) * 2;
+      });
+
+      window.addEventListener("pointerleave", () => {
+        mouse.active = false;
+        mouse.down = false;
+      });
+
+      window.addEventListener("blur", () => {
+        mouse.down = false;
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".dock-trigger, .settings-panel")) return;
+        if (settingsShell.classList.contains("open")) {
+          setPanelOpen(false);
+          return;
+        }
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        mouse.down = true;
+        spawnRipple(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerup", () => { mouse.down = false; });
+      window.addEventListener("mouseup", () => { mouse.down = false; });
+      window.addEventListener("pointercancel", () => { mouse.down = false; });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        if (e.key === "h" || e.key === "H") {
+          settingsShell.classList.toggle("hidden");
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          paused = !paused;
+        } else if (e.key === "Escape") {
+          setPanelOpen(false);
+        }
+      });
+
+      // ─── Simulation & 3D Rendering ───
+      function drawSkyAndHorizon(cam, crestRgb, fogRgb) {
+        const tpl = getActiveTemplate();
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(cam.horizonY + 120, height * 0.65));
+        skyGrad.addColorStop(0, tpl.skyTop);
+        skyGrad.addColorStop(0.68, rgba(fogRgb, 0.92));
+        skyGrad.addColorStop(1, tpl.fillBase);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle atmospheric horizon glow line
+        const glowH = 160;
+        const horGlow = ctx.createLinearGradient(0, cam.horizonY - glowH * 0.65, 0, cam.horizonY + glowH * 0.55);
+        horGlow.addColorStop(0, "rgba(0,0,0,0)");
+        horGlow.addColorStop(0.55, rgba(crestRgb, 0.14));
+        horGlow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = horGlow;
+        ctx.fillRect(0, cam.horizonY - glowH * 0.65, width, glowH * 1.2);
+
+        // Faint parallax sky stars
+        ctx.fillStyle = rgba(crestRgb, 1);
+        for (const s of skyStars) {
+          const sx = s.nx * width - mouse.smoothX * 18 * s.depth * state.parallaxScale;
+          const sy = s.ny * height - mouse.smoothY * 10 * s.depth * state.parallaxScale;
+          if (sy > cam.horizonY + 10) continue;
+          ctx.globalAlpha = 0.18 + 0.35 * (0.5 + 0.5 * Math.sin(time * 1.4 + s.phase));
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function updateMeshAndProject(dt, cam) {
+        const hit = mouse.active ? screenToTerrain(mouse.x, mouse.y, cam) : null;
+        if (hit) {
+          mouse.worldX = hit.x;
+          mouse.worldZ = hit.z;
+          mouse.worldValid = true;
+        } else {
+          mouse.worldValid = false;
+        }
+
+        const elasticRadiusSq = 360 * 360;
+        const forceSign = state.forceMode === "lift" ? 1 : -1;
+        // Holding mouse reverses/presses sharply like pushing elastic fabric
+        const activeAmp = (mouse.down ? -forceSign * 98 : forceSign * 72) * state.heightScale;
+
+        for (let r = 0; r < rows; r++) {
+          const rzFrac = r / (rows - 1);
+          // Slight perspective Z clustering closer to viewer for crisp foreground detail
+          const wz = zNear + Math.pow(rzFrac, 1.38) * (zFar - zNear);
+          const rowSpan = worldSpanX * (0.85 + rzFrac * 0.55);
+
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const cxFrac = c / (cols - 1) - 0.5;
+            const wx = cxFrac * rowSpan + cam.camX * 0.25;
+
+            let wy = baseWaveElevation(wx, wz, time);
+            let targetElastic = 0;
+            let energy = 0;
+
+            if (mouse.active && mouse.worldValid) {
+              const dx = wx - mouse.worldX;
+              const dz = wz - mouse.worldZ;
+              const d2 = dx * dx + dz * dz;
+              if (d2 < elasticRadiusSq * 2.8) {
+                const g = Math.exp(-d2 / elasticRadiusSq);
+                targetElastic = g * activeAmp;
+                energy += g * 0.75;
+              }
+            }
+
+            // Smooth spring physics on elastic cloth layer
+            if (!paused) {
+              const accel = (targetElastic - elasticY[idx]) * 18.0;
+              elasticV[idx] = (elasticV[idx] + accel * dt) * Math.pow(0.84, dt * 60);
+              elasticY[idx] += elasticV[idx] * dt * 22;
+            }
+            wy += elasticY[idx];
+
+            // Active 3D wave ripples (wide wavelength so mesh curves smoothly without Nyquist aliasing)
+            for (let k = 0; k < ripples.length; k++) {
+              const rp = ripples[k];
+              const d = Math.hypot(wx - rp.wx, wz - rp.wz);
+              const waveFront = rp.age * 620;
+              const bandDist = Math.abs(d - waveFront);
+              if (bandDist < 360) {
+                const env = Math.exp(-bandDist * bandDist / (175 * 175)) * Math.max(0, 1 - rp.age / rp.maxAge);
+                const crest = Math.sin((d - waveFront) * 0.018) * 56 * env * state.heightScale;
+                wy += crest;
+                energy += env * 0.9;
+              }
+            }
+
+            vxGrid[idx] = wx;
+            vyGrid[idx] = wy;
+            vzGrid[idx] = wz;
+            energyGrid[idx] = Math.min(1, energy);
+
+            // 3D Camera projection
+            const rx = wx - cam.camX;
+            const ry = wy - cam.camH;
+            const rz = wz;
+
+            const px = rx * cam.right.x + ry * cam.right.y + rz * cam.right.z;
+            const py = rx * cam.up.x    + ry * cam.up.y    + rz * cam.up.z;
+            const pz = rx * cam.fwd.x   + ry * cam.fwd.y   + rz * cam.fwd.z;
+
+            szGrid[idx] = pz;
+            if (pz > 45) {
+              const scale = fovPx / pz;
+              sxGrid[idx] = width * 0.5 + px * scale;
+              syGrid[idx] = cam.horizonY - py * scale;
+            } else {
+              sxGrid[idx] = 0;
+              syGrid[idx] = 0;
+            }
+          }
+        }
+      }
+
+      function drawTerrain(crestRgb, gridRgb, fogRgb) {
+        const tpl = getActiveTemplate();
+        const baseFillRgb = hexToRgb(tpl.fillBase);
+        const isContour = state.surface === "contour";
+        const isHybrid = state.surface === "hybrid";
+
+        // Back-to-front painter's traversal for clean peak occlusion
+        for (let r = rows - 2; r >= 0; r--) {
+          const depthFrac = r / (rows - 2); // 0 = near camera, 1 = horizon
+          const fog = Math.pow(depthFrac, 1.55);
+          const lineAlpha = Math.max(0.03, (1 - fog) * 0.85);
+          if (lineAlpha <= 0.035) continue;
+
+          // Smooth mountain-ridge painter occlusion down to screen bottom (eliminates quad-edge sawtooths)
+          if (isHybrid || isContour) {
+            ctx.beginPath();
+            let firstX = 0;
+            let lastX = width;
+            let started = false;
+            for (let c = 0; c < cols; c++) {
+              const i = r * cols + c;
+              if (szGrid[i] <= 45) continue;
+              if (!started) {
+                firstX = sxGrid[i];
+                ctx.moveTo(sxGrid[i], syGrid[i]);
+                started = true;
+              } else {
+                ctx.lineTo(sxGrid[i], syGrid[i]);
+              }
+              lastX = sxGrid[i];
+            }
+            if (started) {
+              ctx.lineTo(lastX, height + 20);
+              ctx.lineTo(firstX, height + 20);
+              ctx.closePath();
+              const rowFill = mixRgb(baseFillRgb, fogRgb, fog * 0.85);
+              ctx.fillStyle = rgba(rowFill, isHybrid ? 0.92 : 0.96);
+              ctx.fill();
+            }
+          }
+
+          // Topographic / Wireframe glowing lines
+          for (let c = 0; c < cols - 1; c++) {
+            const i00 = r * cols + c;
+            const i10 = i00 + 1;
+            const i01 = i00 + cols;
+            if (szGrid[i00] <= 45 || szGrid[i10] <= 45) continue;
+
+            const elev = Math.max(0, Math.min(1, ((vyGrid[i00] + vyGrid[i10]) * 0.5 + 85) / 195));
+            const boost = Math.max(energyGrid[i00], energyGrid[i10]);
+            const col = mixRgb(gridRgb, crestRgb, Math.min(1, elev * 0.72 + boost * 0.55));
+            const edgeRgb = mixRgb(col, fogRgb, fog * 0.78);
+            const alpha = Math.min(0.95, lineAlpha * (0.38 + elev * 0.52 + boost * 0.45));
+
+            // Horizontal contour line
+            ctx.strokeStyle = rgba(edgeRgb, alpha);
+            ctx.lineWidth = (1 - fog * 0.65) * (isContour ? 1.45 : 1.05) + boost * 0.75;
+            ctx.beginPath();
+            ctx.moveTo(sxGrid[i00], syGrid[i00]);
+            ctx.lineTo(sxGrid[i10], syGrid[i10]);
+            ctx.stroke();
+
+            // Depth vertical wireframe ribs for Mesh & Hybrid styles
+            if (!isContour && szGrid[i01] > 45) {
+              ctx.strokeStyle = rgba(edgeRgb, alpha * 0.72);
+              ctx.lineWidth = Math.max(0.55, (1 - fog * 0.65) * 0.9);
+              ctx.beginPath();
+              ctx.moveTo(sxGrid[i00], syGrid[i00]);
+              ctx.lineTo(sxGrid[i01], syGrid[i01]);
+              ctx.stroke();
+            }
+
+            // Subtle peak glow dots on Hybrid ridges & wave crests
+            if (isHybrid && fog < 0.72 && (elev > 0.72 || boost > 0.35)) {
+              ctx.fillStyle = rgba(crestRgb, alpha * 0.75);
+              ctx.beginPath();
+              ctx.arc(sxGrid[i00], syGrid[i00], (1.3 + boost * 1.2) * (1 - fog * 0.5), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Cursor field ring projected onto active terrain point
+        if (mouse.active && mouse.worldValid) {
+          const halo = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 110);
+          halo.addColorStop(0, rgba(crestRgb, mouse.down ? 0.24 : 0.14));
+          halo.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(mouse.x, mouse.y, 110, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // ─── Main Loop ───
+      let lastFrameTs = 0;
+      let lastRenderTs = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        if (!lastFrameTs) lastFrameTs = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+        lastFrameTs = now;
+
+        const minInterval = state.fpsCap === 30 ? 31.5 : 0;
+        if (minInterval > 0 && now - lastRenderTs < minInterval) return;
+        lastRenderTs = now;
+
+        if (!paused) {
+          time += dt * state.speed;
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            ripples[i].age += dt;
+            if (ripples[i].age >= ripples[i].maxAge) ripples.splice(i, 1);
+          }
+        }
+
+        const targetNx = mouse.active ? mouse.normX : 0;
+        const targetNy = mouse.active ? mouse.normY : 0;
+        mouse.smoothX += (targetNx - mouse.smoothX) * 0.06;
+        mouse.smoothY += (targetNy - mouse.smoothY) * 0.06;
+
+        const crestRgb = hexToRgb(state.crestColor);
+        const gridRgb = hexToRgb(state.gridColor);
+        const fogRgb = hexToRgb(state.fogColor);
+
+        const cam = getCamera();
+        drawSkyAndHorizon(cam, crestRgb, fogRgb);
+        updateMeshAndProject(dt, cam);
+        drawTerrain(crestRgb, gridRgb, fogRgb);
+      }
+
+      resize();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

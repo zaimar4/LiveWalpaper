@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>z41m Orbital Gravity Wallpaper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060d;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: default;
+      touch-action: none;
+    }
+
+    .settings-shell {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .settings-shell.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-14px);
+    }
+
+    .settings-shell.hidden .dock-trigger,
+    .settings-shell.hidden .settings-panel {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dock-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(7, 11, 22, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+      opacity: 0.28;
+      transition: opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .dock-trigger:hover,
+    .settings-shell.open .dock-trigger {
+      opacity: 1;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(10, 16, 32, 0.9);
+    }
+
+    .trigger-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fbbf24;
+      box-shadow: 0 0 10px #fbbf24;
+    }
+
+    .trigger-theme {
+      color: #f8fafc;
+      max-width: 125px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .trigger-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .trigger-label {
+      color: rgba(148, 163, 184, 0.9);
+      font-weight: 500;
+    }
+
+    .settings-panel {
+      width: min(384px, 92vw);
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(7, 11, 22, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-shell.open .settings-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(148, 163, 184, 0.86);
+    }
+
+    .panel-value {
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: rgba(148, 163, 184, 0.92);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .seg-btn:hover {
+      color: #f8fafc;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .theme-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(15, 23, 42, 0.65);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+      text-align: left;
+    }
+
+    .theme-btn:hover {
+      background: rgba(30, 41, 59, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .theme-btn.active {
+      border-color: rgba(255, 255, 255, 0.38);
+      background: rgba(30, 41, 59, 0.94);
+      color: #ffffff;
+    }
+
+    .theme-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .theme-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .slider-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .slider-card input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent, #fbbf24);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .color-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .color-label {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 500;
+      min-width: 72px;
+    }
+
+    .swatch-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .quick-swatch {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      padding: 0;
+    }
+
+    .quick-swatch:hover {
+      transform: scale(1.18);
+    }
+
+    .color-picker-input {
+      width: 24px;
+      height: 22px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hint-text {
+      font-size: 10.5px;
+      color: rgba(148, 163, 184, 0.78);
+      line-height: 1.35;
+    }
+
+    .reset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    @media (max-width: 540px) {
+      .theme-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+      .settings-shell {
+        top: max(12px, env(safe-area-inset-top));
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="settings-shell" id="settingsShell">
+    <button type="button" class="dock-trigger" id="dockTrigger" aria-expanded="false" aria-controls="settingsPanel">
+      <span class="trigger-dot" id="triggerDot"></span>
+      <span class="trigger-theme" id="triggerTheme">Solar Gold</span>
+      <span class="trigger-sep"></span>
+      <span class="trigger-label">Customize</span>
+    </button>
+
+    <div class="settings-panel" id="settingsPanel" role="dialog" aria-label="Orbital Wallpaper Settings">
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Core Display</span>
+          <span class="panel-value" id="corePreview">--:--</span>
+        </div>
+        <div class="segmented" id="coreModeGroup">
+          <button type="button" class="seg-btn" data-core="24h">Clock 24H</button>
+          <button type="button" class="seg-btn" data-core="12h">Clock 12H</button>
+          <button type="button" class="seg-btn" data-core="star">Pure Star</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Space Themes</span>
+          <span class="panel-value" id="activeThemeLabel">Solar Gold</span>
+        </div>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-card">
+          <div class="panel-header">
+            <span>Orbit Speed</span>
+            <span class="panel-value" id="speedValue">1.0x</span>
+          </div>
+          <input type="range" id="speedRange" min="0.3" max="2.2" step="0.1" value="1" />
+        </div>
+        <div class="slider-card">
+          <div class="panel-header">
+            <span>Ring Tilt</span>
+            <span class="panel-value" id="tiltValue">0.56</span>
+          </div>
+          <input type="range" id="tiltRange" min="0.15" max="0.95" step="0.02" value="0.56" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-header">
+          <span>Custom Palette</span>
+        </div>
+        <div class="color-rows" id="colorRows"></div>
+      </div>
+
+      <div class="panel-footer">
+        <span class="hint-text">Click: Supernova · Hold: Singularity<br>H: Hide UI · Space: Pause</span>
+        <button type="button" class="reset-btn" id="resetBtn">Reset Default</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "z41m_orbital_wallpaper_v1";
+
+      const THEME_TEMPLATES = [
+        {
+          id: "solar-gold",
+          name: "Solar Gold",
+          bgStops: ["#04060d", "#0b1124", "#121629", "#060812"],
+          nebulaA: "rgba(251, 191, 36, 0.14)",
+          nebulaB: "rgba(56, 189, 248, 0.11)",
+          coreColor: "#fbbf24",
+          ringColor: "#94a3b8",
+          satColor: "#fde68a"
+        },
+        {
+          id: "pulsar-cyan",
+          name: "Pulsar Cyan",
+          bgStops: ["#030914", "#06162b", "#092038", "#040a16"],
+          nebulaA: "rgba(56, 189, 248, 0.18)",
+          nebulaB: "rgba(99, 102, 241, 0.12)",
+          coreColor: "#38bdf8",
+          ringColor: "#7dd3fc",
+          satColor: "#e0f2fe"
+        },
+        {
+          id: "nebula-violet",
+          name: "Nebula Violet",
+          bgStops: ["#070514", "#140b29", "#1c1038", "#090616"],
+          nebulaA: "rgba(168, 85, 247, 0.18)",
+          nebulaB: "rgba(236, 72, 153, 0.12)",
+          coreColor: "#c084fc",
+          ringColor: "#a78bfa",
+          satColor: "#f5d0fe"
+        },
+        {
+          id: "red-giant",
+          name: "Red Giant",
+          bgStops: ["#0c0408", "#1d090f", "#270f14", "#090407"],
+          nebulaA: "rgba(249, 115, 22, 0.17)",
+          nebulaB: "rgba(239, 68, 68, 0.13)",
+          coreColor: "#fb7185",
+          ringColor: "#fda4af",
+          satColor: "#fed7aa"
+        },
+        {
+          id: "aurora-mint",
+          name: "Aurora Mint",
+          bgStops: ["#030c0b", "#071d1a", "#0b2926", "#030b0a"],
+          nebulaA: "rgba(52, 211, 153, 0.16)",
+          nebulaB: "rgba(34, 211, 238, 0.12)",
+          coreColor: "#34d399",
+          ringColor: "#6ee7b7",
+          satColor: "#ccfbf1"
+        },
+        {
+          id: "event-horizon",
+          name: "Event Horizon",
+          bgStops: ["#040406", "#0a0b10", "#11131b", "#030305"],
+          nebulaA: "rgba(226, 232, 240, 0.10)",
+          nebulaB: "rgba(148, 163, 184, 0.08)",
+          coreColor: "#f8fafc",
+          ringColor: "#cbd5e1",
+          satColor: "#ffffff"
+        }
+      ];
+
+      const DEFAULT_STATE = {
+        themeId: "solar-gold",
+        coreMode: "24h",
+        speed: 1.0,
+        tilt: 0.56,
+        coreColor: "#fbbf24",
+        ringColor: "#94a3b8",
+        satColor: "#fde68a"
+      };
+
+      const SWATCH_MAP = {
+        coreColor: ["#fbbf24", "#38bdf8", "#c084fc", "#fb7185", "#34d399", "#f8fafc"],
+        ringColor: ["#94a3b8", "#7dd3fc", "#a78bfa", "#fda4af", "#6ee7b7", "#e2e8f0"],
+        satColor: ["#fde68a", "#e0f2fe", "#f5d0fe", "#fed7aa", "#ccfbf1", "#ffffff"]
+      };
+
+      function hexToRgb(hex) {
+        const clean = String(hex || "").replace("#", "");
+        const full = clean.length === 3
+          ? clean.split("").map((c) => c + c).join("")
+          : clean.padEnd(6, "0").slice(0, 6);
+        const num = parseInt(full, 16);
+        return Number.isNaN(num)
+          ? { r: 251, g: 191, b: 36 }
+          : { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+
+      function rgba(rgb, alpha) {
+        return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_STATE };
+          const parsed = JSON.parse(raw);
+          return {
+            themeId: typeof parsed.themeId === "string" ? parsed.themeId : DEFAULT_STATE.themeId,
+            coreMode: ["24h", "12h", "star"].includes(parsed.coreMode) ? parsed.coreMode : DEFAULT_STATE.coreMode,
+            speed: Math.min(2.2, Math.max(0.3, Number(parsed.speed) || DEFAULT_STATE.speed)),
+            tilt: Math.min(0.95, Math.max(0.15, Number(parsed.tilt) || DEFAULT_STATE.tilt)),
+            coreColor: /^#[0-9a-fA-F]{6}$/.test(parsed.coreColor) ? parsed.coreColor : DEFAULT_STATE.coreColor,
+            ringColor: /^#[0-9a-fA-F]{6}$/.test(parsed.ringColor) ? parsed.ringColor : DEFAULT_STATE.ringColor,
+            satColor: /^#[0-9a-fA-F]{6}$/.test(parsed.satColor) ? parsed.satColor : DEFAULT_STATE.satColor
+          };
+        } catch {
+          return { ...DEFAULT_STATE };
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function getActiveTemplate() {
+        return THEME_TEMPLATES.find((t) => t.id === state.themeId) || THEME_TEMPLATES[0];
+      }
+
+      // ─── DOM & Controls ───
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      const settingsShell = document.getElementById("settingsShell");
+      const dockTrigger = document.getElementById("dockTrigger");
+      const triggerDot = document.getElementById("triggerDot");
+      const triggerTheme = document.getElementById("triggerTheme");
+      const activeThemeLabel = document.getElementById("activeThemeLabel");
+      const corePreview = document.getElementById("corePreview");
+      const coreModeGroup = document.getElementById("coreModeGroup");
+      const themeGrid = document.getElementById("themeGrid");
+      const speedRange = document.getElementById("speedRange");
+      const speedValue = document.getElementById("speedValue");
+      const tiltRange = document.getElementById("tiltRange");
+      const tiltValue = document.getElementById("tiltValue");
+      const colorRows = document.getElementById("colorRows");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const themeButtons = new Map();
+      THEME_TEMPLATES.forEach((tpl) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "theme-btn";
+        btn.innerHTML = `<span class="theme-swatch" style="background: radial-gradient(circle at 35% 35%, ${tpl.satColor}, ${tpl.coreColor});"></span><span class="theme-name">${tpl.name}</span>`;
+        btn.addEventListener("click", () => {
+          state.themeId = tpl.id;
+          state.coreColor = tpl.coreColor;
+          state.ringColor = tpl.ringColor;
+          state.satColor = tpl.satColor;
+          syncControlsUI();
+          saveState();
+        });
+        themeGrid.appendChild(btn);
+        themeButtons.set(tpl.id, btn);
+      });
+
+      const colorInputs = {};
+      [
+        { key: "coreColor", label: "Core Glow" },
+        { key: "ringColor", label: "Orbit Rings" },
+        { key: "satColor", label: "Satellites" }
+      ].forEach(({ key, label }) => {
+        const row = document.createElement("div");
+        row.className = "color-row";
+
+        const lbl = document.createElement("span");
+        lbl.className = "color-label";
+        lbl.textContent = label;
+
+        const strip = document.createElement("div");
+        strip.className = "swatch-strip";
+
+        SWATCH_MAP[key].forEach((hex) => {
+          const sw = document.createElement("button");
+          sw.type = "button";
+          sw.className = "quick-swatch";
+          sw.style.background = hex;
+          sw.title = hex;
+          sw.addEventListener("click", () => {
+            state[key] = hex;
+            state.themeId = "custom";
+            syncControlsUI();
+            saveState();
+          });
+          strip.appendChild(sw);
+        });
+
+        const picker = document.createElement("input");
+        picker.type = "color";
+        picker.className = "color-picker-input";
+        picker.value = state[key];
+        picker.addEventListener("input", () => {
+          state[key] = picker.value;
+          state.themeId = "custom";
+          syncControlsUI();
+          saveState();
+        });
+        strip.appendChild(picker);
+
+        row.appendChild(lbl);
+        row.appendChild(strip);
+        colorRows.appendChild(row);
+        colorInputs[key] = picker;
+      });
+
+      coreModeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.coreMode = btn.dataset.core;
+          syncControlsUI();
+          saveState();
+        });
+      });
+
+      speedRange.addEventListener("input", () => {
+        state.speed = Number(speedRange.value);
+        speedValue.textContent = `${state.speed.toFixed(1)}x`;
+        saveState();
+      });
+
+      tiltRange.addEventListener("input", () => {
+        state.tilt = Number(tiltRange.value);
+        tiltValue.textContent = state.tilt.toFixed(2);
+        saveState();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state = { ...DEFAULT_STATE };
+        syncControlsUI();
+        saveState();
+      });
+
+      function setPanelOpen(open) {
+        settingsShell.classList.toggle("open", open);
+        dockTrigger.setAttribute("aria-expanded", String(open));
+      }
+
+      dockTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPanelOpen(!settingsShell.classList.contains("open"));
+      });
+
+      function syncControlsUI() {
+        const tpl = getActiveTemplate();
+        const themeLabel = state.themeId === "custom" ? "Custom Orbit" : tpl.name;
+        triggerTheme.textContent = themeLabel;
+        activeThemeLabel.textContent = themeLabel;
+        triggerDot.style.background = state.coreColor;
+        triggerDot.style.boxShadow = `0 0 10px ${state.coreColor}`;
+        settingsShell.style.setProperty("--accent", state.coreColor);
+
+        themeButtons.forEach((btn, id) => {
+          btn.classList.toggle("active", id === state.themeId);
+        });
+        coreModeGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.core === state.coreMode);
+        });
+
+        speedRange.value = String(state.speed);
+        speedValue.textContent = `${state.speed.toFixed(1)}x`;
+        tiltRange.value = String(state.tilt);
+        tiltValue.textContent = state.tilt.toFixed(2);
+
+        Object.entries(colorInputs).forEach(([k, inp]) => {
+          inp.value = state[k];
+        });
+      }
+      syncControlsUI();
+
+      // ─── Simulation State ───
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let viewScale = 1;
+      let maxOrbitR = 300;
+      let time = 0;
+      let paused = false;
+
+      const mouse = {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        active: false,
+        down: false,
+        downAt: 0,
+        singularity: false,
+        capturedCount: 0,
+        normX: 0,
+        normY: 0,
+        smoothNormX: 0,
+        smoothNormY: 0
+      };
+
+      const RINGS = [
+        { frac: 0.16, ecc: 0.04, rotZ: -0.22, tiltMult: 0.68, speed: 0.72,  dashed: false, sats: 2, size: 3.4 },
+        { frac: 0.24, ecc: 0.07, rotZ: 0.34,  tiltMult: 0.82, speed: -0.50, dashed: true,  sats: 3, size: 4.0 },
+        { frac: 0.35, ecc: 0.06, rotZ: -0.14, tiltMult: 0.94, speed: 0.36,  dashed: false, sats: 3, size: 4.6 },
+        { frac: 0.47, ecc: 0.09, rotZ: 0.25,  tiltMult: 1.00, speed: -0.25, dashed: true,  sats: 3, size: 4.3 },
+        { frac: 0.60, ecc: 0.08, rotZ: -0.32, tiltMult: 0.88, speed: 0.18,  dashed: false, sats: 4, size: 5.0 },
+        { frac: 0.74, ecc: 0.12, rotZ: 0.19,  tiltMult: 0.76, speed: -0.13, dashed: true,  sats: 3, size: 4.4 },
+        { frac: 0.89, ecc: 0.15, rotZ: -0.10, tiltMult: 0.68, speed: 0.09,  dashed: false, sats: 3, size: 5.2 },
+        { frac: 1.04, ecc: 0.17, rotZ: 0.28,  tiltMult: 0.60, speed: -0.065, dashed: true, sats: 3, size: 4.6 }
+      ];
+
+      let bgStars = [];
+      let satellites = [];
+      let dust = [];
+      let shockwaves = [];
+
+      function buildSystem() {
+        const starCount = width < 640 ? 75 : 140;
+        bgStars = Array.from({ length: starCount }, () => ({
+          nx: Math.random(),
+          ny: Math.random(),
+          size: 0.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 0.6 + Math.random() * 1.4,
+          depth: 0.4 + Math.random() * 0.9
+        }));
+
+        satellites = [];
+        RINGS.forEach((ring, rIdx) => {
+          for (let s = 0; s < ring.sats; s++) {
+            const baseAngle = (Math.PI * 2 * s) / ring.sats + rIdx * 0.85;
+            satellites.push({
+              ringIdx: rIdx,
+              angle: baseAngle,
+              size: ring.size * (0.85 + Math.random() * 0.3),
+              hasMoon: s === 0 && rIdx >= 1,
+              moonAngle: Math.random() * Math.PI * 2,
+              orbitTargetR: 34 + (rIdx % 4) * 14,
+              trail: [],
+              sx: width / 2,
+              sy: height / 2,
+              vx: 0,
+              vy: 0,
+              perturbed: false,
+              depth: 1
+            });
+          }
+        });
+
+        const dustCount = width < 640 ? 110 : 250;
+        dust = Array.from({ length: dustCount }, (_, idx) => {
+          const ringIdx = idx % RINGS.length;
+          return {
+            ringIdx,
+            angle: Math.random() * Math.PI * 2,
+            homeOffset: (Math.random() - 0.5) * 0.11,
+            speedJitter: 0.72 + Math.random() * 0.56,
+            orbitTargetR: 22 + Math.random() * 68,
+            size: 0.9 + Math.random() * 1.5,
+            alpha: 0.24 + Math.random() * 0.52,
+            sx: width / 2,
+            sy: height / 2,
+            vx: 0,
+            vy: 0,
+            perturbed: false,
+            depth: 1
+          };
+        });
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        viewScale = Math.max(0.56, Math.min(1.18, Math.min(width, height) / 760));
+        // Spread outer orbits across the full widescreen diagonal instead of boxing in center
+        maxOrbitR = Math.hypot(width, height) * (width < 640 ? 0.52 : 0.49);
+
+        if (!satellites.length) {
+          buildSystem();
+        } else {
+          satellites.forEach((s) => { s.trail.length = 0; });
+        }
+      }
+
+      function keplerRadius(baseR, ecc, angle) {
+        return (baseR * (1 - ecc * ecc)) / (1 + ecc * Math.cos(angle));
+      }
+
+      // Shared 3D elliptical projection so rings, satellites, and dust always align cleanly
+      function projectOrbitPoint(radius, angle, tiltX, rotZ, cx, cy) {
+        const lx = Math.cos(angle) * radius;
+        const ly = Math.sin(angle) * radius;
+        const squash = Math.max(0.22, Math.cos(tiltX * 1.12));
+        const sy = ly * squash;
+        const cosZ = Math.cos(rotZ);
+        const sinZ = Math.sin(rotZ);
+        const rx = lx * cosZ - sy * sinZ;
+        const ry = lx * sinZ + sy * cosZ;
+        const depthNorm = Math.sin(angle); // -1 back, +1 front
+        const persp = 1 + depthNorm * tiltX * 0.14;
+        return {
+          x: cx + rx * persp,
+          y: cy + ry * persp,
+          depth: persp,
+          front: depthNorm
+        };
+      }
+
+      function spawnShockwave(x, y, power = 1) {
+        shockwaves.push({
+          x,
+          y,
+          radius: 8,
+          maxRadius: Math.max(width, height) * (0.36 + power * 0.18),
+          speed: 8 + power * 5,
+          alpha: Math.min(0.95, 0.58 + power * 0.25),
+          lineWidth: 2 + power * 1.2
+        });
+
+        const blastRadius = (260 + power * 170) * viewScale;
+        const applyBlast = (body, isSat) => {
+          const dx = body.sx - x;
+          const dy = body.sy - y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < blastRadius) {
+            const k = (1 - dist / blastRadius) * power;
+            body.perturbed = true;
+            // Radial push + tangential orbital swirl so ejected bodies curve gracefully
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const tx = -ny;
+            const ty = nx;
+            const radialPush = (isSat ? 7.5 : 10.5) * k;
+            const swirlPush = (isSat ? 4.2 : 6.0) * k * (Math.random() > 0.2 ? 1 : -1);
+            body.vx += nx * radialPush + tx * swirlPush;
+            body.vy += ny * radialPush + ty * swirlPush;
+          }
+        };
+        satellites.forEach((s) => applyBlast(s, true));
+        dust.forEach((d) => applyBlast(d, false));
+      }
+
+      // ─── Pointer & Keyboard Events ───
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("pointermove", (e) => {
+        if (mouse.active) {
+          mouse.vx = e.clientX - mouse.x;
+          mouse.vy = e.clientY - mouse.y;
+        }
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        mouse.normX = (e.clientX / Math.max(1, width) - 0.5) * 2;
+        mouse.normY = (e.clientY / Math.max(1, height) - 0.5) * 2;
+      });
+
+      window.addEventListener("pointerleave", () => {
+        mouse.active = false;
+        mouse.down = false;
+        mouse.singularity = false;
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".dock-trigger, .settings-panel")) return;
+        if (settingsShell.classList.contains("open")) {
+          setPanelOpen(false);
+          return;
+        }
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        mouse.down = true;
+        mouse.downAt = performance.now();
+        mouse.singularity = false;
+        mouse.normX = (e.clientX / Math.max(1, width) - 0.5) * 2;
+        mouse.normY = (e.clientY / Math.max(1, height) - 0.5) * 2;
+      });
+
+      function releasePointer(e) {
+        if (!mouse.down) return;
+        const heldMs = performance.now() - mouse.downAt;
+        const wasSingularity = mouse.singularity || heldMs >= 220;
+        const power = wasSingularity
+          ? Math.min(2.6, 1.35 + mouse.capturedCount / 40)
+          : 1.05;
+        mouse.down = false;
+        mouse.singularity = false;
+        mouse.capturedCount = 0;
+        spawnShockwave(e.clientX || mouse.x, e.clientY || mouse.y, power);
+      }
+
+      window.addEventListener("pointerup", releasePointer);
+      window.addEventListener("pointercancel", releasePointer);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        if (e.key === "h" || e.key === "H") {
+          settingsShell.classList.toggle("hidden");
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          paused = !paused;
+        } else if (e.key === "Escape") {
+          setPanelOpen(false);
+        }
+      });
+
+      // ─── Clock Formatting ───
+      function getClockStrings() {
+        const now = new Date();
+        let hours = now.getHours();
+        const mins = String(now.getMinutes()).padStart(2, "0");
+        const secs = String(now.getSeconds()).padStart(2, "0");
+        let suffix = "";
+        if (state.coreMode === "12h") {
+          suffix = hours >= 12 ? "PM" : "AM";
+          hours = hours % 12 || 12;
+        }
+        const hh = String(hours).padStart(2, "0");
+        const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+        const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        const dateStr = `${days[now.getDay()]} · ${String(now.getDate()).padStart(2, "0")} ${months[now.getMonth()]}`;
+        return { main: `${hh}:${mins}`, secs, suffix, dateStr };
+      }
+
+      // ─── Drawing Helpers ───
+      function drawBackground(coreRgb, satRgb) {
+        const tpl = getActiveTemplate();
+        const bgGrad = ctx.createLinearGradient(0, 0, width, height);
+        bgGrad.addColorStop(0, tpl.bgStops[0]);
+        bgGrad.addColorStop(0.36, tpl.bgStops[1]);
+        bgGrad.addColorStop(0.72, tpl.bgStops[2]);
+        bgGrad.addColorStop(1, tpl.bgStops[3]);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        const driftX = Math.sin(time * 0.18) * width * 0.05;
+        const driftY = Math.cos(time * 0.15) * height * 0.04;
+        const radiusMax = Math.max(width, height) * 0.56;
+
+        const nebA = ctx.createRadialGradient(
+          width * 0.26 + driftX,
+          height * 0.3 + driftY,
+          0,
+          width * 0.26 + driftX,
+          height * 0.3 + driftY,
+          radiusMax
+        );
+        nebA.addColorStop(0, state.themeId === "custom" ? rgba(coreRgb, 0.14) : tpl.nebulaA);
+        nebA.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = nebA;
+        ctx.fillRect(0, 0, width, height);
+
+        const nebB = ctx.createRadialGradient(
+          width * 0.76 - driftX,
+          height * 0.7 - driftY,
+          0,
+          width * 0.76 - driftX,
+          height * 0.7 - driftY,
+          radiusMax * 0.9
+        );
+        nebB.addColorStop(0, state.themeId === "custom" ? rgba(satRgb, 0.11) : tpl.nebulaB);
+        nebB.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = nebB;
+        ctx.fillRect(0, 0, width, height);
+
+        // Background starfield with subtle cursor parallax
+        const parX = mouse.smoothNormX * 14 * viewScale;
+        const parY = mouse.smoothNormY * 14 * viewScale;
+        ctx.fillStyle = rgba(satRgb, 1);
+        for (const star of bgStars) {
+          const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * star.twinkleSpeed + star.phase));
+          ctx.globalAlpha = tw;
+          const x = star.nx * width - parX * star.depth;
+          const y = star.ny * height - parY * star.depth;
+          ctx.beginPath();
+          ctx.arc(x, y, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawOrbitRings(cx, cy, ringRgb, dynTilt, rotOffset) {
+        for (let i = 0; i < RINGS.length; i++) {
+          const ring = RINGS[i];
+          const baseR = maxOrbitR * ring.frac;
+          const tiltX = Math.min(1.06, Math.max(0.14, dynTilt * ring.tiltMult));
+          const rotZ = ring.rotZ + rotOffset * (i % 2 === 0 ? 1 : -0.7);
+          const steps = 120;
+
+          ctx.save();
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const a = (s / steps) * Math.PI * 2;
+            const r = keplerRadius(baseR, ring.ecc, a);
+            const pt = projectOrbitPoint(r, a, tiltX, rotZ, cx, cy);
+            if (s === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = rgba(ringRgb, ring.dashed ? 0.16 : 0.22);
+          ctx.lineWidth = ring.dashed ? 1 : 1.25;
+          if (ring.dashed) ctx.setLineDash([4, 8]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawCentralCore(cx, cy, coreRgb, satRgb) {
+        const coreR = Math.max(46, Math.min(72, Math.min(width, height) * 0.085));
+        const pulse = 1 + Math.sin(time * 1.9) * 0.035;
+
+        // Wide solar corona
+        const outerCorona = ctx.createRadialGradient(cx, cy, coreR * 0.25, cx, cy, coreR * 3.1 * pulse);
+        outerCorona.addColorStop(0, rgba(coreRgb, 0.34));
+        outerCorona.addColorStop(0.42, rgba(coreRgb, 0.12));
+        outerCorona.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = outerCorona;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 3.1 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle inner telemetry ring
+        ctx.save();
+        ctx.strokeStyle = rgba(satRgb, 0.24);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 1.24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating degree sweep arc
+        ctx.strokeStyle = rgba(coreRgb, 0.72);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * 1.24, time * 0.45, time * 0.45 + Math.PI * 0.42);
+        ctx.stroke();
+        ctx.restore();
+
+        // Luminous star disk
+        const disk = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * pulse);
+        if (state.coreMode === "star") {
+          disk.addColorStop(0, "#ffffff");
+          disk.addColorStop(0.45, rgba(satRgb, 0.96));
+          disk.addColorStop(0.85, rgba(coreRgb, 0.85));
+          disk.addColorStop(1, rgba(coreRgb, 0));
+        } else {
+          // Slightly darker center pill contrast for crisp clock readability
+          disk.addColorStop(0, "rgba(6, 10, 20, 0.88)");
+          disk.addColorStop(0.76, "rgba(8, 13, 26, 0.82)");
+          disk.addColorStop(0.95, rgba(coreRgb, 0.52));
+          disk.addColorStop(1, rgba(coreRgb, 0));
+        }
+        ctx.fillStyle = disk;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp rim border for clock core
+        if (state.coreMode !== "star") {
+          ctx.strokeStyle = rgba(coreRgb, 0.55);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coreR * 0.94, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const clk = getClockStrings();
+          corePreview.textContent = clk.suffix ? `${clk.main} ${clk.suffix}` : clk.main;
+
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const mainSize = Math.round(coreR * 0.44);
+          ctx.font = `700 ${mainSize}px "Inter", "Segoe UI", system-ui, sans-serif`;
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(clk.main, cx, cy - coreR * 0.08);
+
+          const subSize = Math.max(9, Math.round(coreR * 0.18));
+          ctx.font = `600 ${subSize}px "Inter", "Segoe UI", system-ui, sans-serif`;
+          ctx.fillStyle = rgba(satRgb, 0.86);
+          const subText = clk.suffix ? `${clk.secs} ${clk.suffix} · ${clk.dateStr}` : `${clk.secs}s · ${clk.dateStr}`;
+          ctx.fillText(subText, cx, cy + coreR * 0.27);
+          ctx.restore();
+        } else {
+          corePreview.textContent = "Star Core";
+        }
+      }
+
+      function drawCursorGravityWell(coreRgb, satRgb) {
+        if (!mouse.active) return;
+
+        const r = mouse.singularity
+          ? (72 + Math.sin(time * 9) * 5) * viewScale
+          : (46 + Math.sin(time * 3) * 3) * viewScale;
+
+        const wellGrad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, r * 2.2);
+        if (mouse.singularity) {
+          wellGrad.addColorStop(0, "rgba(2, 4, 10, 0.92)");
+          wellGrad.addColorStop(0.28, rgba(coreRgb, 0.55));
+          wellGrad.addColorStop(0.65, rgba(satRgb, 0.14));
+          wellGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        } else {
+          wellGrad.addColorStop(0, rgba(coreRgb, 0.24));
+          wellGrad.addColorStop(0.5, rgba(satRgb, 0.08));
+          wellGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        }
+
+        ctx.fillStyle = wellGrad;
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thin lens arcs rotating around cursor
+        ctx.save();
+        ctx.strokeStyle = rgba(satRgb, mouse.singularity ? 0.68 : 0.28);
+        ctx.lineWidth = mouse.singularity ? 1.5 : 1;
+        const spin = time * (mouse.singularity ? 3.2 : 1.1);
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, r * 0.62, spin, spin + Math.PI * 0.72);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, r * 0.62, spin + Math.PI, spin + Math.PI * 1.72);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function updateBodyPhysics(body, dt, cx, cy, dynTilt, rotOffset, isSat) {
+        const ring = RINGS[body.ringIdx];
+        const baseR = maxOrbitR * (ring.frac + (body.homeOffset || 0));
+        const tiltX = Math.min(1.06, Math.max(0.14, dynTilt * ring.tiltMult));
+        const rotZ = ring.rotZ + rotOffset * (body.ringIdx % 2 === 0 ? 1 : -0.7);
+
+        // Kepler's 2nd law: bodies speed up smoothly near perihelion
+        const curKeplerR = keplerRadius(baseR, ring.ecc, body.angle);
+        if (!paused) {
+          const keplerBoost = Math.pow(baseR / Math.max(24, curKeplerR), 1.25);
+          const speedMult = (body.speedJitter || 1) * state.speed * keplerBoost;
+          body.angle += ring.speed * speedMult * 0.62 * dt;
+        }
+
+        const nextPt = projectOrbitPoint(keplerRadius(baseR, ring.ecc, body.angle), body.angle, tiltX, rotZ, cx, cy);
+        body.depth = nextPt.depth;
+
+        if (!paused) {
+          const gravRange = (mouse.singularity ? 380 : 240) * viewScale;
+          const dxM = mouse.active ? mouse.x - body.sx : 9999;
+          const dyM = mouse.active ? mouse.y - body.sy : 9999;
+          const distM = Math.hypot(dxM, dyM) || 1;
+          const inCursorWell = mouse.active && distM < gravRange;
+
+          if (inCursorWell && !body.perturbed) {
+            body.perturbed = true;
+            body.vx = (nextPt.x - body.sx) * 0.45;
+            body.vy = (nextPt.y - body.sy) * 0.45;
+          }
+
+          if (body.perturbed) {
+            if (inCursorWell) {
+              const strength = 1 - distM / gravRange;
+              const rx = dxM / distM;
+              const ry = dyM / distM;
+              // Perpendicular tangent vector around cursor so captured bodies genuinely ORBIT the cursor
+              const spinDir = ring.speed >= 0 ? 1 : -1;
+              const tx = -ry * spinDir;
+              const ty = rx * spinDir;
+
+              const targetR = (mouse.singularity ? body.orbitTargetR * 0.72 : body.orbitTargetR * 1.15) * viewScale;
+              const radialErr = distM - targetR;
+              const radialPull = Math.max(-1.4, Math.min(2.2, radialErr / Math.max(24, targetR))) * (mouse.singularity ? 0.55 : 0.24);
+              const tangSpeed = (mouse.singularity ? 1.05 : 0.52) * strength;
+
+              body.vx += (rx * radialPull + tx * tangSpeed + mouse.vx * 0.045) * dt * 60;
+              body.vy += (ry * radialPull + ty * tangSpeed + mouse.vy * 0.045) * dt * 60;
+
+              if (mouse.singularity) {
+                mouse.capturedCount++;
+              }
+            }
+
+            // Gentle Keplerian return spring back toward curved home orbit once outside cursor gravity
+            const homeDx = nextPt.x - body.sx;
+            const homeDy = nextPt.y - body.sy;
+            const springK = inCursorWell ? 0.0028 : 0.018;
+            body.vx += homeDx * springK * dt * 60;
+            body.vy += homeDy * springK * dt * 60;
+
+            const damp = Math.pow(inCursorWell ? 0.945 : 0.915, dt * 60);
+            body.vx *= damp;
+            body.vy *= damp;
+
+            body.sx += body.vx * dt * 60;
+            body.sy += body.vy * dt * 60;
+
+            const distHome = Math.hypot(nextPt.x - body.sx, nextPt.y - body.sy);
+            const speedMag = Math.hypot(body.vx, body.vy);
+            if (!inCursorWell && distHome < 2.2 && speedMag < 0.85) {
+              body.perturbed = false;
+              body.sx = nextPt.x;
+              body.sy = nextPt.y;
+              body.vx = 0;
+              body.vy = 0;
+            }
+          } else {
+            body.sx = nextPt.x;
+            body.sy = nextPt.y;
+          }
+        } else if (!body.perturbed) {
+          body.sx = nextPt.x;
+          body.sy = nextPt.y;
+        }
+
+        if (isSat) {
+          body.moonAngle += dt * 2.2 * state.speed;
+          if (!paused) {
+            body.trail.push({ x: body.sx, y: body.sy });
+            if (body.trail.length > 22) body.trail.shift();
+          }
+        }
+      }
+
+      // ─── Main Animation Loop ───
+      let lastTs = 0;
+      function animate(now) {
+        if (!lastTs) lastTs = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+
+        if (!paused) {
+          time += dt;
+        }
+
+        if (mouse.down && !mouse.singularity && now - mouse.downAt >= 220) {
+          mouse.singularity = true;
+        }
+        mouse.capturedCount = 0;
+
+        // Smooth camera parallax tilt
+        const targetNx = mouse.active ? mouse.normX : 0;
+        const targetNy = mouse.active ? mouse.normY : 0;
+        mouse.smoothNormX += (targetNx - mouse.smoothNormX) * 0.06;
+        mouse.smoothNormY += (targetNy - mouse.smoothNormY) * 0.06;
+
+        const coreRgb = hexToRgb(state.coreColor);
+        const ringRgb = hexToRgb(state.ringColor);
+        const satRgb = hexToRgb(state.satColor);
+
+        const cx = width / 2 - mouse.smoothNormX * 16 * viewScale;
+        const cy = height / 2 - mouse.smoothNormY * 14 * viewScale;
+        const dynTilt = state.tilt + mouse.smoothNormY * 0.09;
+        const rotOffset = mouse.smoothNormX * 0.11;
+
+        drawBackground(coreRgb, satRgb);
+        drawOrbitRings(cx, cy, ringRgb, dynTilt, rotOffset);
+
+        // Update all orbital dust & satellites
+        for (const d of dust) {
+          updateBodyPhysics(d, dt, cx, cy, dynTilt, rotOffset, false);
+        }
+        for (const sat of satellites) {
+          updateBodyPhysics(sat, dt, cx, cy, dynTilt, rotOffset, true);
+        }
+
+        // Draw dust belt + faint gravity tethers to cursor
+        const tetherDist = (mouse.singularity ? 210 : 145) * viewScale;
+        for (const d of dust) {
+          ctx.globalAlpha = d.alpha * (0.75 + 0.25 * d.depth);
+          ctx.fillStyle = rgba(satRgb, 1);
+          ctx.beginPath();
+          ctx.arc(d.sx, d.sy, d.size * d.depth, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (mouse.active) {
+            const md = Math.hypot(d.sx - mouse.x, d.sy - mouse.y);
+            if (md < tetherDist && md > 14) {
+              ctx.globalAlpha = (1 - md / tetherDist) * (mouse.singularity ? 0.36 : 0.14);
+              ctx.strokeStyle = rgba(coreRgb, 1);
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(d.sx, d.sy);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Draw central star & clock behind foreground satellites or layered cleanly
+        drawCentralCore(cx, cy, coreRgb, satRgb);
+
+        // Draw satellite trails + glowing moons
+        for (const sat of satellites) {
+          const sSize = sat.size * sat.depth * (viewScale < 0.72 ? 0.85 : 1);
+
+          // Fading motion trail
+          for (let t = 1; t < sat.trail.length; t++) {
+            const p0 = sat.trail[t - 1];
+            const p1 = sat.trail[t];
+            const frac = t / sat.trail.length;
+            ctx.globalAlpha = frac * 0.42;
+            ctx.strokeStyle = rgba(satRgb, 1);
+            ctx.lineWidth = Math.max(0.7, sSize * 0.45 * frac);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+
+          // Satellite aura
+          ctx.globalAlpha = 1;
+          const aura = ctx.createRadialGradient(sat.sx, sat.sy, 0, sat.sx, sat.sy, sSize * 3.4);
+          aura.addColorStop(0, rgba(satRgb, 0.55));
+          aura.addColorStop(0.5, rgba(coreRgb, 0.18));
+          aura.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(sat.sx, sat.sy, sSize * 3.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Satellite planetoid body
+          ctx.fillStyle = rgba(satRgb, 1);
+          ctx.beginPath();
+          ctx.arc(sat.sx, sat.sy, sSize, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Specular core dot
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sat.sx - sSize * 0.25, sat.sy - sSize * 0.25, sSize * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Optional orbiting mini-moonlet
+          if (sat.hasMoon) {
+            const mx = sat.sx + Math.cos(sat.moonAngle) * (sSize * 2.6);
+            const my = sat.sy + Math.sin(sat.moonAngle) * (sSize * 1.9);
+            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = rgba(ringRgb, 1);
+            ctx.beginPath();
+            ctx.arc(mx, my, Math.max(1.2, sSize * 0.34), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Gravity tether to cursor for major satellites
+          if (mouse.active) {
+            const md = Math.hypot(sat.sx - mouse.x, sat.sy - mouse.y);
+            if (md < tetherDist * 1.25) {
+              ctx.globalAlpha = (1 - md / (tetherDist * 1.25)) * 0.48;
+              ctx.strokeStyle = rgba(coreRgb, 1);
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(sat.sx, sat.sy);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        drawCursorGravityWell(coreRgb, satRgb);
+
+        // Expanding Supernova Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.radius += sw.speed;
+          sw.alpha *= 0.94;
+          ctx.globalAlpha = sw.alpha;
+          ctx.strokeStyle = rgba(coreRgb, 1);
+          ctx.lineWidth = sw.lineWidth;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = sw.alpha * 0.55;
+          ctx.strokeStyle = rgba(satRgb, 1);
+          ctx.lineWidth = Math.max(1, sw.lineWidth * 0.5);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius * 0.72, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (sw.alpha < 0.02 || sw.radius > sw.maxRadius) {
+            shockwaves.splice(i, 1);
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        mouse.vx *= 0.82;
+        mouse.vy *= 0.82;
+        requestAnimationFrame(animate);
+      }
+
+      resize();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

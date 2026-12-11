@@ -49,6 +49,63 @@ Layar penuh berwarna hitam matte (`#000000`) yang tersusun dari ratusan kotak ka
 
 ---
 
+### C. Gravity Solar / Orbital Rings (`orbital-wallpaper.html`)
+
+![Preview Orbital Gravity Live Wallpaper](assets/preview-orbital.png)
+
+Sistem tata surya mini dengan 5 cincin orbit miring 3D, satelit beserta jejak cahaya, sabuk debu asteroid, serta **jam digital minimalis** di inti bintang pusat.
+
+**Fitur & Interaksi:**
+- **Hover Kursor (Lensa Gravitasi & Parallax 3D)**: Kursor bertindak sebagai bintang kedua yang memiringkan sudut pandang orbit secara halus dan menarik/membelokkan partikel debu serta satelit di sekitarnya.
+- **Klik Kiri Cepat (Supernova Shockwave)**: Memicu gelombang kejut yang melemparkan satelit ke lintasan elips melebar sebelum gravitasi pusat menariknya kembali ke orbit stabil.
+- **Tekan & Tahan (Singularity Accretion)**: Membentuk pusaran lubang hitam di posisi kursor yang menyedot debu dan satelit menjadi spiral bercahaya, lalu melepaskan ledakan supernova saat dilepas.
+- **Panel Customize (Atas Tengah)**: Pilih mode inti (`Clock 24H` / `Clock 12H` / `Pure Star`), 6 tema luar angkasa (`Solar Gold`, `Pulsar Cyan`, `Nebula Violet`, `Red Giant`, `Aurora Mint`, `Event Horizon`), atur **Orbit Speed** & **Ring Tilt**, atau ubah warna kustom (`H` sembunyikan UI, `Space` jeda orbit).
+
+---
+
+### D. Black Hole Accretion (`blackhole-wallpaper.html`)
+
+![Preview Black Hole Live Wallpaper](assets/preview-blackhole.png)
+
+Simulasi lubang hitam **Gargantua-style** yang memadukan aliran partikel & pita spiral penuh layar dengan estetika lensa gravitasi realistis: piringan tipis miring (`11°`, roll `-12°`) membentang diagonal dari ekor kiri bawah hingga keluar tepi kanan, lengkungan cahaya (*hat arc*) di atas bayangan hitam, *secondary under-ring*, dan *hairline photon ring* berpalet *filmic* krem-amber tanpa warna neon berlebih.
+
+**Fitur & Interaksi:**
+- **Aliran Filamen Penuh Layar & Doppler Beaming**: Ratusan goresan filamen konsentris (`520` di desktop, `240` di mobile) + 14 pita aliran spiral berputar lebih cepat di dekat *event horizon* ($\omega \propto r^{-1.38}$), dengan sisi kanan lebih terang/putih-krem (*relativistic Doppler beaming*) dan latar belakang bintang yang membengkok di dekat lubang hitam.
+- **Hover Kursor (Tidal Flow & Parallax)**: Kursor menciptakan *tidal wake* yang membelokkan pita aliran plasma, memiringkan sudut pandang kamera secara halus, serta menarik partikel ke dalam pusaran orbit sementara.
+- **Tekan & Tahan (`>= 180ms` — Mass-Transfer Bridge)**: Memunculkan *micro-singularity* gelap di kursor yang menarik aliran filamen nyata dari piringan utama ke dalam orbit di sekitar kursor.
+- **Klik Kiri / Lepas (Quasar Shockwave)**: Melepaskan gelombang kejut relativistik yang menyebarkan filamen ke seluruh layar sebelum kembali ditarik ke pusaran.
+- **Panel Customize (Atas Tengah)**: Atur **Spacetime Field** (`Pure Void` default / `Warped Grid`), **Horizon Anchor** (`Centered` / `Roaming`), 6 tema *filmic* (*Gargantua*, *Cygnus Ice*, *Quasar Dusk*, *Red Horizon*, *Teal Pulsar*, *Silver Film*), slider **Inclination** (`4°–38°`), **Doppler Beaming** (`0–1`), **Flow Speed**, **FPS Cap** (`30` / `60`), palet warna kustom, serta tombol **`H`** (sembunyikan UI) dan **`Space`** (jeda aliran).
+
+---
+
+### E. 3D Depth Parallax Terrain (`terrain-wallpaper.html`)
+
+![Preview 3D Depth Parallax Terrain](assets/preview-terrain.png)
+
+Permukaan kontur topografi dan jaring wireframe 3D bergelombang pelan dengan oklusi bukit (*painter's occlusion*), titik puncak bercahaya, serta kabut kedalaman (*depth fog*) yang menyatu dengan cakrawala langit berbintang.
+
+**Fitur & Interaksi:**
+- **Parallax Kamera 3D**: Menggeser kursor memiringkan sudut pandang kamera (*yaw* & *pitch*) dan menggeser paralaks bintang secara halus.
+- **Permukaan Kain Elastis**: Menggunakan proyeksi sinar kursor (*ray-plane intersection*) ke permukaan 3D untuk mengangkat (*Lift Peak*) atau menekan (*Press Dent*) kontur tanah secara elastis tepat di bawah kursor.
+- **Klik Kiri (3D Ripple Wave)**: Mengirim gelombang riak sinusoidal 3D melingkar dari titik koordinat di bawah kursor melintasi bukit dan lembah.
+- **Panel Customize (Atas Tengah)**: Pilih **Surface Style** (`Hybrid` / `Mesh` / `Contour`), **Cursor Force** (`Lift Peak` / `Press Dent`), 6 tema (*Cyber Cyan*, *Emerald Topo*, *Amber Dune*, *Ultraviolet*, *Crimson LiDAR*, *Obsidian Mono*), slider **Wave Speed**, **Terrain Height**, **Parallax Tilt**, **FPS Cap** (`30` / `60`), palet elevasi kustom, `H` (sembunyikan UI), dan `Space` (jeda).
+
+---
+
+### F. Cozy Cat Garden (`cat-garden-wallpaper.html`)
+
+![Preview Cozy Cat Garden Live Wallpaper](assets/preview-cat-garden.png)
+
+Taman pastel bernuansa hangat dan menggemaskan (*picture-book cozy*) berisi **2 kucing awal (`Mochi` & `Boba`)** beserta rumah kucing (**Kitty Home**), mangkuk makan, bola benang, tikar piknik, kupu-kupu, serta kelopak sakura / kunang-kunang yang berjatuhan lembut.
+
+**Fitur & Interaksi:**
+- **Elus, Bermain & Memberi Makan (`🐾 Pet` / `🐟 Feed`)**: Klik atau usap kursor di atas kucing untuk mengelus dan memunculkan hati (`♥`) + *purr*, lempar bola benang agar dikejar kucing, atau jatuhkan *treat* kue ikan di taman agar kucing datang makan.
+- **Breeding & Pewarisan Sifat**: Saat 2 kucing dewasa sama-sama memiliki **Love ≥ 85** dan sehat, mereka berdekatan di teras **Kitty Home** lalu melahirkan anak kucing baru yang mewarisi perpaduan warna bulu, corak, dan mata kedua induknya (tumbuh bertahap hingga dewasa, maks. 4/6/8 ekor).
+- **Kebersihan Taman & Kesehatan (`🧹 Clean` / `💊 Care`)**: Seiring waktu muncul kotoran lucu di taman (daun kering, jejak kaki, remah makanan, *litter*). Sapu dengan tool **Clean** (atau klik langsung) untuk menjaga **Cleanliness**; jika taman terlalu kotor dan kucing terkena flu ringan, bersihkan taman (`✨ ≥ 60%`) lalu berikan **Care (`💊`)** agar sehat kembali.
+- **Kustomisasi Lengkap (`⚙ Customize`)**: Ubah nama, warna bulu, warna corak, 6 pola (**Solid**, **Tabby**, **Calico**, **Tuxedo**, **Siamese**, **Spotted**), warna mata, serta 5 aksesori (*Ribbon Bow*, *Collar & Bell*, *Flower Crown*, *Knitted Scarf*, *Strawberry Hat*) lengkap dengan live preview, 4 tema taman (**Spring Blossom**, **Peach Sunset**, **Lavender Meadow**, **Cozy Starlight** + **Auto Time**), tombol **Refill Bowl**, efek suara opsional, `FPS Cap`, dan penyimpanan otomatis (`localStorage`). Tombol cepat: `1–4` ganti tool, `H` sembunyikan HUD, `C` buka Customize.
+
+---
+
 ## 3. Cara Penggunaan
 
 ### Persiapan File (Pilih Salah Satu)
@@ -76,6 +133,10 @@ Contoh:
 ```bash
 cp interactive-wallpaper.html ~/Pictures/
 cp grid-cards-wallpaper.html ~/Pictures/
+cp orbital-wallpaper.html ~/Pictures/
+cp blackhole-wallpaper.html ~/Pictures/
+cp terrain-wallpaper.html ~/Pictures/
+cp cat-garden-wallpaper.html ~/Pictures/
 ```
 
 #### Langkah 2 — Install Hidamari
